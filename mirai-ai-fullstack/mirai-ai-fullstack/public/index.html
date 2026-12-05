@@ -259,7 +259,7 @@
                   <i data-lucide="globe" class="w-3.5 h-3.5"></i>
                   <span class="hidden sm:inline">Search</span>
                 </button>
-                <button type="button" id="imageModeToggle" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent transition flex items-center gap-1 shrink-0" title="Generate AI Image (or type /imagine)">
+                <button type="button" id="imageModeToggle" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent transition flex items-center gap-1 shrink-0" title="Generate AI Image (10 usage per image, or type /imagine)">
                   <i data-lucide="image" class="w-3.5 h-3.5"></i>
                   <span class="hidden sm:inline">Image</span>
                 </button>
@@ -1931,6 +1931,10 @@
           if (err.name === 'AbortError') {
             if (!aiMsg.content) aiMsg.content = '*Generation stopped.*';
           } else {
+            if (wantsImage && state.plan !== 'pro') {
+              state.usage.count = Math.max(0, state.usage.count - 10);
+              updateUsageUI();
+            }
             aiMsg.content = `**Error:** ${err.message || 'Could not reach AI service.'}`;
           }
         }
@@ -2174,21 +2178,24 @@
         imageModeEnabled = !imageModeEnabled;
         if (imageModeEnabled) webSearchEnabled = false;
         syncComposerModeButtons();
-        showToast(imageModeEnabled ? 'AI Image Generation ON' : 'AI Image Generation OFF');
+        showToast(imageModeEnabled ? 'AI Image Generation ON (10 usage/image)' : 'AI Image Generation OFF');
       });
 
       function submitPrompt(text) {
         const clean = text.trim();
         if ((!clean && pendingAttachments.length === 0) || isGenerating) return;
 
+        const isImageReq = imageModeEnabled || /^\/imagine\s+/i.test(clean);
+        const usageCost = isImageReq ? 10 : 1;
+
         syncUsageToday();
-        if (state.plan !== 'pro' && state.usage.count >= FREE_DAILY_LIMIT) {
+        if (state.plan !== 'pro' && (state.usage.count + usageCost) > FREE_DAILY_LIMIT) {
           el.checkoutNoticeBox.classList.add('hidden');
           openModal(el.upgradeModal);
-          showToast('Daily free limit reached (100/100)');
+          showToast(isImageReq ? 'Image generation needs 10 usage credits (100/day limit). Upgrade to Pro!' : 'Daily free limit reached (100/100)');
           return;
         }
-        state.usage.count += 1;
+        state.usage.count += usageCost;
         updateUsageUI();
 
         const titleSeed = clean || pendingAttachments[0]?.name || 'New Chat';
