@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MIRAI AI — Personal AI Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='50%25' stop-color='%238b5cf6'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M16 46V18h7l9 14 9-14h7v28h-6.5V29.5L32 43l-9.5-13.5V46H16z' fill='%23fff'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -85,6 +86,17 @@
       0%, 80%, 100% { transform: scale(0.7); opacity: 0.4; }
       40% { transform: scale(1); opacity: 1; }
     }
+    /* Theme skins */
+    body[data-theme="midnight"] { background: #070b14; color: #f1f5f9; }
+    body[data-theme="aurora"] { background: #041014; color: #ecfeff; }
+    body[data-theme="aurora"] aside { background: #071920 !important; border-color: rgba(34,211,238,0.14) !important; }
+    body[data-theme="aurora"] header { background: rgba(4,16,20,0.85) !important; border-color: rgba(34,211,238,0.14) !important; }
+    body[data-theme="obsidian"] { background: #0c0a09; color: #fafaf9; }
+    body[data-theme="obsidian"] aside { background: #14110f !important; border-color: rgba(245,158,11,0.18) !important; }
+    body[data-theme="obsidian"] header { background: rgba(12,10,9,0.85) !important; border-color: rgba(245,158,11,0.18) !important; }
+    body[data-theme="paper"] { background: #f7f4ed; color: #1c1917; }
+    body[data-theme="paper"] aside { background: #efebe0 !important; border-color: #e2dccd !important; }
+    body[data-theme="paper"] header { background: rgba(247,244,237,0.88) !important; border-color: #e2dccd !important; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-[#0b0f19] dark:text-slate-100 antialiased overflow-hidden">
@@ -100,7 +112,7 @@
       <div class="p-4 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white shadow-sm shrink-0">
-            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <svg class="w-4 h-4" viewBox="0 0 32 32" fill="none"><path d="M6 25V7h4.5l5.5 8.5L21.5 7H26v18h-4v-10.5L16 23l-6-8.5V25H6z" fill="currentColor"/></svg>
           </div>
           <div class="min-w-0">
             <h1 id="sidebarAiName" class="text-sm font-semibold truncate">MIRAI AI</h1>
@@ -163,11 +175,14 @@
           <button id="openSidebarBtn" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Open menu">
             <i data-lucide="menu" class="w-5 h-5"></i>
           </button>
-          <div class="flex items-center gap-2 min-w-0">
-            <span id="headerAiName" class="font-semibold text-sm sm:text-base truncate">MIRAI AI</span>
-            <button id="headerBadge" type="button" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20 shrink-0 hover:opacity-80 transition">
-              MIRAI 1.0
+          <div class="flex items-center gap-2 min-w-0 relative">
+            <span id="headerAiName" class="font-semibold text-sm sm:text-base truncate hidden sm:inline">MIRAI AI</span>
+            <button id="modelSelectorBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700 transition shrink-0">
+              <span id="activeModelLabel">MIRAI 1.0 Lite</span>
+              <span id="activeModelTierBadge" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-500">FREE</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-70"></i>
             </button>
+            <div id="modelDropdownMenu" class="hidden absolute left-0 top-11 w-72 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-2xl p-2 z-50 space-y-1"></div>
           </div>
         </div>
 
@@ -236,7 +251,7 @@
     <div class="relative w-full max-w-md rounded-2xl bg-[#111827]/95 text-slate-100 border border-slate-800 shadow-2xl p-7 backdrop-blur-xl">
       <div class="flex items-center gap-3 mb-6">
         <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white shadow-md shrink-0">
-          <i data-lucide="sparkles" class="w-5 h-5"></i>
+          <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none"><path d="M6 25V7h4.5l5.5 8.5L21.5 7H26v18h-4v-10.5L16 23l-6-8.5V25H6z" fill="currentColor"/></svg>
         </div>
         <div>
           <h2 class="text-xl font-bold tracking-tight">Welcome to MIRAI AI</h2>
@@ -429,8 +444,11 @@
             <p class="text-xs text-slate-400">Switch between dark and light theme</p>
           </div>
           <select id="themeSelect" class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
+            <option value="midnight">Midnight Indigo (Dark)</option>
+            <option value="aurora">Aurora Cyber (Dark)</option>
+            <option value="obsidian">Obsidian Gold (Dark)</option>
+            <option value="daylight">Daylight Clean (Light)</option>
+            <option value="paper">Paper Warm (Light)</option>
           </select>
         </div>
 
@@ -470,6 +488,39 @@
       <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2 bg-slate-50/50 dark:bg-slate-900/50">
         <button data-close-modal="settingsModal" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
         <button id="saveSettingsBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upgrade to MIRAI Pro Modal -->
+  <div id="upgradeModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-white">PRO</span>
+          <h2 class="font-semibold text-base">Unlock MIRAI Pro Models</h2>
+        </div>
+        <button data-close-modal="upgradeModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <p class="text-slate-500 dark:text-slate-400 leading-relaxed">
+          Upgrade to <strong>MIRAI Pro</strong> to access all 4 specialized intelligence models: <strong>Reasoner</strong>, <strong>Coder</strong>, <strong>Strategist</strong>, and <strong>Ultra</strong>.
+        </p>
+        <div class="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 space-y-1.5">
+          <p class="font-semibold text-indigo-400">Free Plan (3 Models)</p>
+          <p class="text-slate-400">MIRAI 1.0 Mini · MIRAI 1.0 Lite · MIRAI 1.0 Study</p>
+          <p class="font-semibold text-amber-400 pt-1">Pro Plan (4 Specialized Models)</p>
+          <p class="text-slate-400">MIRAI Pro Reasoner · MIRAI Pro Coder · MIRAI Pro Strategist · MIRAI Pro Ultra</p>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-600 dark:text-slate-300 mb-1">Owner / Promo Code (try <code class="font-mono text-indigo-400">MIRAI-PRO</code>)</label>
+          <div class="flex gap-2">
+            <input id="proCodeInput" type="text" placeholder="Enter activation code..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono" />
+            <button id="activateProBtn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold">Unlock</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -597,8 +648,22 @@
         }
       };
 
+      const MIRAI_MODELS = [
+        // 3 Free Models
+        { id: 'mirai-mini', name: 'MIRAI 1.0 Mini', tier: 'free', desc: 'Fast & concise everyday answers', apiModel: 'gemini-3.5-flash-lite', temp: 0.4, promptBoost: 'Be crisp, fast, and direct.' },
+        { id: 'mirai-lite', name: 'MIRAI 1.0 Lite', tier: 'free', desc: 'Balanced assistant for daily tasks', apiModel: 'gemini-3.5-flash-lite', temp: 0.7, promptBoost: '' },
+        { id: 'mirai-study', name: 'MIRAI 1.0 Study', tier: 'free', desc: 'Clear step-by-step explanations', apiModel: 'gemini-3.5-flash-lite', temp: 0.6, promptBoost: 'Explain concepts step-by-step with clear examples.' },
+        // 4 Paid / Pro Models
+        { id: 'mirai-reasoner', name: 'MIRAI Pro Reasoner', tier: 'pro', desc: 'Deep logic, math & structured analysis', apiModel: 'gemini-3.5-flash-lite', temp: 0.2, promptBoost: 'Think rigorously step-by-step, verify assumptions, and deliver high-precision analytical reasoning.' },
+        { id: 'mirai-coder', name: 'MIRAI Pro Coder', tier: 'pro', desc: 'Full-stack architecture & debugging', apiModel: 'gemini-3.5-flash-lite', temp: 0.2, promptBoost: 'Act as a principal software engineer. Provide clean, modular, production-ready code and edge-case analysis.' },
+        { id: 'mirai-strategist', name: 'MIRAI Pro Strategist', tier: 'pro', desc: 'Business, finance & decision modeling', apiModel: 'gemini-3.5-flash-lite', temp: 0.5, promptBoost: 'Act as an executive business strategist. Focus on ROI, trade-offs, risks, and actionable execution.' },
+        { id: 'mirai-ultra', name: 'MIRAI Pro Ultra', tier: 'pro', desc: 'Maximum depth & creative mastery', apiModel: 'gemini-3.5-flash-lite', temp: 0.85, promptBoost: 'Deliver comprehensive, deeply nuanced, executive-grade responses with rich insight.' }
+      ];
+
       const DEFAULT_STATE = {
-        theme: 'dark',
+        theme: 'midnight',
+        plan: 'free',
+        selectedModelId: 'mirai-lite',
         language: 'en',
         autoExport: false,
         draftText: '',
@@ -659,7 +724,13 @@
         sidebarAiName: document.getElementById('sidebarAiName'),
         sidebarModeLabel: document.getElementById('sidebarModeLabel'),
         headerAiName: document.getElementById('headerAiName'),
-        headerBadge: document.getElementById('headerBadge'),
+        modelSelectorBtn: document.getElementById('modelSelectorBtn'),
+        activeModelLabel: document.getElementById('activeModelLabel'),
+        activeModelTierBadge: document.getElementById('activeModelTierBadge'),
+        modelDropdownMenu: document.getElementById('modelDropdownMenu'),
+        upgradeModal: document.getElementById('upgradeModal'),
+        proCodeInput: document.getElementById('proCodeInput'),
+        activateProBtn: document.getElementById('activateProBtn'),
 
         newChatBtn: document.getElementById('newChatBtn'),
         clearAllChatsBtn: document.getElementById('clearAllChatsBtn'),
@@ -1066,9 +1137,11 @@
       }
 
       function applyTheme() {
-        const isDark = state.theme === 'dark';
-        document.documentElement.classList.toggle('dark', isDark);
-        el.themeIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+        const theme = state.theme === 'dark' ? 'midnight' : (state.theme === 'light' ? 'daylight' : (state.theme || 'midnight'));
+        const isLight = theme === 'daylight' || theme === 'paper';
+        document.documentElement.classList.toggle('dark', !isLight);
+        document.body.setAttribute('data-theme', theme);
+        el.themeIcon.setAttribute('data-lucide', isLight ? 'moon' : 'sun');
         if (window.lucide) lucide.createIcons();
       }
 
@@ -1090,12 +1163,94 @@
         return thread;
       }
 
+      function getActiveModel() {
+        return MIRAI_MODELS.find(m => m.id === state.selectedModelId) || MIRAI_MODELS[1];
+      }
+
+      function renderModelDropdown() {
+        el.modelDropdownMenu.innerHTML = '';
+        const freeHeader = document.createElement('div');
+        freeHeader.className = 'px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400';
+        freeHeader.textContent = 'Free Models (3)';
+        el.modelDropdownMenu.appendChild(freeHeader);
+
+        MIRAI_MODELS.filter(m => m.tier === 'free').forEach(m => el.modelDropdownMenu.appendChild(createModelItem(m)));
+
+        const proHeader = document.createElement('div');
+        proHeader.className = 'px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-amber-500 flex items-center justify-between';
+        proHeader.innerHTML = `<span>Pro Models (4)</span><span>${state.plan === 'pro' ? 'Unlocked' : 'Paid'}</span>`;
+        el.modelDropdownMenu.appendChild(proHeader);
+
+        MIRAI_MODELS.filter(m => m.tier === 'pro').forEach(m => el.modelDropdownMenu.appendChild(createModelItem(m)));
+      }
+
+      function createModelItem(m) {
+        const active = m.id === getActiveModel().id;
+        const locked = m.tier === 'pro' && state.plan !== 'pro';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left px-2.5 py-2 rounded-xl flex items-start justify-between gap-2 transition ${active ? 'bg-indigo-500/15 text-indigo-400' : 'hover:bg-slate-100 dark:hover:bg-slate-800/80'}`;
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs font-semibold flex items-center gap-1.5">
+              <span class="truncate">${escapeHtml(m.name)}</span>
+            </div>
+            <p class="text-[11px] text-slate-400 truncate">${escapeHtml(m.desc)}</p>
+          </div>
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${m.tier === 'pro' ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'}">
+            ${locked ? 'LOCKED' : m.tier.toUpperCase()}
+          </span>
+        `;
+        btn.addEventListener('click', () => {
+          el.modelDropdownMenu.classList.add('hidden');
+          if (locked) {
+            openModal(el.upgradeModal);
+            return;
+          }
+          state.selectedModelId = m.id;
+          saveState();
+          updateHeaderAndMeta();
+          showToast(`Switched to ${m.name}`);
+        });
+        return btn;
+      }
+
+      el.modelSelectorBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        renderModelDropdown();
+        el.modelDropdownMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!el.modelDropdownMenu.contains(e.target) && !el.modelSelectorBtn.contains(e.target)) {
+          el.modelDropdownMenu.classList.add('hidden');
+        }
+      });
+
+      el.activateProBtn.addEventListener('click', () => {
+        const code = el.proCodeInput.value.trim().toUpperCase();
+        if (code === 'MIRAI-PRO') {
+          state.plan = 'pro';
+          saveState();
+          closeModal(el.upgradeModal);
+          updateHeaderAndMeta();
+          showToast('MIRAI Pro Unlocked! All 4 Pro models ready.');
+        } else {
+          showToast('Invalid code (try MIRAI-PRO)');
+        }
+      });
+
       function updateHeaderAndMeta() {
         const name = state.persona.name || 'MIRAI AI';
+        const activeModel = getActiveModel();
         el.sidebarAiName.textContent = name;
         el.headerAiName.textContent = name;
-        el.activePersonaHint.textContent = `Persona: ${state.persona.presetLabel || 'Custom'} · Temp ${state.persona.temperature}`;
-        el.sidebarModeLabel.textContent = 'Personal AI Assistant';
+        el.activeModelLabel.textContent = activeModel.name;
+        el.activeModelTierBadge.textContent = activeModel.tier.toUpperCase();
+        el.activeModelTierBadge.className = activeModel.tier === 'pro'
+          ? 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-400'
+          : 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-500';
+        el.activePersonaHint.textContent = `${activeModel.name} · ${state.persona.presetLabel || 'Custom'}`;
+        el.sidebarModeLabel.textContent = state.plan === 'pro' ? 'Pro Plan' : 'Free Plan';
       }
 
       function renderThreadList() {
@@ -1239,7 +1394,7 @@
           welcome.innerHTML = `
             <div class="text-center space-y-3">
               <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white shadow-md">
-                <i data-lucide="sparkles" class="w-6 h-6"></i>
+                <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none"><path d="M6 25V7h4.5l5.5 8.5L21.5 7H26v18h-4v-10.5L16 23l-6-8.5V25H6z" fill="currentColor"/></svg>
               </div>
               <h2 class="text-2xl sm:text-3xl font-semibold tracking-tight">${t('welcomeTitle', { name: greetingName, ai: escapeHtml(state.persona.name || 'MIRAI AI') })}</h2>
               <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
@@ -1298,7 +1453,7 @@
               </div>` : '';
             wrapper.innerHTML = `
               <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white shrink-0 mt-0.5 shadow-sm">
-                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <svg class="w-4 h-4" viewBox="0 0 32 32" fill="none"><path d="M6 25V7h4.5l5.5 8.5L21.5 7H26v18h-4v-10.5L16 23l-6-8.5V25H6z" fill="currentColor"/></svg>
               </div>
               <div class="flex-1 min-w-0 space-y-2">
                 <div class="prose-ai text-sm sm:text-[15px] text-slate-800 dark:text-slate-100">${renderMarkdown(msg.content)}</div>
@@ -1356,7 +1511,7 @@
         div.className = 'flex gap-3 justify-start';
         div.innerHTML = `
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white shrink-0 shadow-sm">
-            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <svg class="w-4 h-4" viewBox="0 0 32 32" fill="none"><path d="M6 25V7h4.5l5.5 8.5L21.5 7H26v18h-4v-10.5L16 23l-6-8.5V25H6z" fill="currentColor"/></svg>
           </div>
           <div class="px-4 py-3 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-indigo-500 typing-dot"></span>
@@ -1376,10 +1531,12 @@
 
       function buildSystemPromptText() {
         const base = state.persona.systemPrompt || 'You are MIRAI AI, a helpful assistant.';
+        const activeModel = getActiveModel();
+        const boost = activeModel.promptBoost ? `\n\nMode Instruction (${activeModel.name}): ${activeModel.promptBoost}` : '';
         const mems = Array.isArray(state.memories) && state.memories.length > 0
           ? '\n\nUser Saved Memory:\n' + state.memories.map(m => `- ${m}`).join('\n')
           : '';
-        return `${base}${mems}\n\nAlways respond in ${getSelectedLanguageObj().name}.`;
+        return `${base}${boost}${mems}\n\nAlways respond in ${getSelectedLanguageObj().name}.`;
       }
 
       function buildGeminiContents(messages) {
@@ -1467,7 +1624,7 @@
           systemInstruction: { parts: [{ text: buildSystemPromptText() }] },
           contents: buildGeminiContents(messages),
           generationConfig: {
-            temperature: Number(state.persona.temperature ?? 0.7)
+            temperature: Number(getActiveModel().temp ?? state.persona.temperature ?? 0.7)
           }
         };
         if (webSearchEnabled) {
@@ -1760,7 +1917,7 @@
 
       function openSettingsModal() {
         el.languageSelect.value = state.language || 'en';
-        el.themeSelect.value = state.theme || 'dark';
+        el.themeSelect.value = (state.theme === 'dark' ? 'midnight' : (state.theme === 'light' ? 'daylight' : (state.theme || 'midnight')));
         el.autoExportToggle.checked = Boolean(state.autoExport);
         renderMemories();
         openModal(el.settingsModal);
@@ -1813,7 +1970,8 @@
       });
 
       el.themeToggleBtn.addEventListener('click', () => {
-        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        const isLight = state.theme === 'daylight' || state.theme === 'paper';
+        state.theme = isLight ? 'midnight' : 'daylight';
         saveState();
         applyTheme();
       });
