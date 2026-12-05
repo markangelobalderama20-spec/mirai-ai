@@ -184,9 +184,13 @@ app.post('/api/chat/stream', async (req, res) => {
 
 // Paid upgrade checkout endpoint (supports PAYMONGO_SECRET_KEY or PRO_CHECKOUT_URL)
 app.post('/api/billing/checkout', async (req, res) => {
-  const tierPrices = { standard: 29900, plus: 59900, max: 149900 };
+  const tierPrices = {
+    monthly: { standard: 29900, plus: 59900, max: 149900 },
+    annual: { standard: 249900, plus: 499900, max: 1249900 }
+  };
+  const cycle = req.body.cycle === 'annual' ? 'annual' : 'monthly';
   const tier = String(req.body.tier || 'standard');
-  const amount = tierPrices[tier] || 29900;
+  const amount = (tierPrices[cycle] && tierPrices[cycle][tier]) || 29900;
   const method = String(req.body.method || 'gcash');
   const paymongoKey = (process.env.PAYMONGO_SECRET_KEY || '').trim();
 
