@@ -9,13 +9,13 @@
   <style>body { font-family: 'Inter', system-ui, sans-serif; }</style>
 </head>
 <body class="bg-[#070b14] text-slate-100 min-h-screen p-4 sm:p-8">
-  <div class="max-w-5xl mx-auto space-y-6">
+  <div class="max-w-6xl mx-auto space-y-6">
     <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center font-bold text-white">M</div>
         <div>
           <h1 class="text-lg font-bold">MIRAI Admin Dashboard</h1>
-          <p class="text-xs text-slate-400">Manage users, daily usage, and Pro subscriptions</p>
+          <p class="text-xs text-slate-400">Manage users, daily usage, and free granted Pro models</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -40,7 +40,7 @@
           <p id="statTotalUsers" class="text-2xl font-bold mt-1">0</p>
         </div>
         <div class="p-4 rounded-2xl bg-[#111827] border border-slate-800">
-          <p class="text-xs text-slate-400">Pro Subscribers</p>
+          <p class="text-xs text-slate-400">Users with Gifted Models</p>
           <p id="statProUsers" class="text-2xl font-bold text-amber-400 mt-1">0</p>
         </div>
         <div class="p-4 rounded-2xl bg-[#111827] border border-slate-800">
@@ -51,7 +51,7 @@
 
       <div class="rounded-2xl bg-[#111827] border border-slate-800 overflow-hidden">
         <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
-          <h3 class="font-semibold text-sm">Users &amp; Plan Control</h3>
+          <h3 class="font-semibold text-sm">Users &amp; Free Granted Models</h3>
           <button id="refreshUsersBtn" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Refresh</button>
         </div>
         <div class="overflow-x-auto">
@@ -59,9 +59,9 @@
             <thead class="bg-slate-900/60 text-slate-400 uppercase text-[11px]">
               <tr>
                 <th class="px-4 py-3">User Email</th>
-                <th class="px-4 py-3">Plan</th>
-                <th class="px-4 py-3">Today's Usage</th>
-                <th class="px-4 py-3">Chats</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">Free Granted Models</th>
+                <th class="px-4 py-3">Usage</th>
                 <th class="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>
@@ -74,11 +74,27 @@
 
   <script>
     (function () {
+      const PRO_MODELS = [
+        { id: 'mirai-reasoner', label: 'Reasoner' },
+        { id: 'mirai-coder', label: 'Coder' },
+        { id: 'mirai-strategist', label: 'Strategist' },
+        { id: 'mirai-ultra', label: 'Ultra' }
+      ];
+
       let adminKey = '';
       const gate = document.getElementById('adminGate');
       const panel = document.getElementById('adminPanel');
       const keyInput = document.getElementById('adminKeyInput');
       const errEl = document.getElementById('adminErr');
+
+      async function updateAccess(email, grantedModels) {
+        await fetch('/api/admin/grant-access', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+          body: JSON.stringify({ email, days: 0, grantedModels, revokeTrial: true })
+        });
+        loadUsers();
+      }
 
       async function loadUsers() {
         errEl.classList.add('hidden');
@@ -94,7 +110,7 @@
 
         const users = data.users || [];
         document.getElementById('statTotalUsers').textContent = users.length;
-        document.getElementById('statProUsers').textContent = users.filter(u => u.plan === 'pro').length;
+        document.getElementById('statProUsers').textContent = users.filter(u => Array.isArray(u.grantedModels) && u.grantedModels.length > 0).length;
         document.getElementById('statTodayMsgs').textContent = users.reduce((sum, u) => sum + (u.todayUsage || 0), 0);
 
         const tbody = document.getElementById('usersTableBody');
@@ -105,26 +121,39 @@
         }
         users.forEach(u => {
           const tr = document.createElement('tr');
-          const isPro = u.plan === 'pro';
+          const granted = Array.isArray(u.grantedModels) ? u.grantedModels : [];
+
+          const modelCheckboxes = PRO_MODELS.map(m => `
+            <label class="inline-flex items-center gap-1 mr-2.5 cursor-pointer text-[11px] text-slate-300">
+              <input type="checkbox" class="grant-model-cb accent-indigo-500" value="${m.id}" ${granted.includes(m.id) ? 'checked' : ''} />
+              <span>${m.label}</span>
+            </label>
+          `).join('');
+
           tr.innerHTML = `
             <td class="px-4 py-3 font-medium text-slate-200">${u.email}</td>
-            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${isPro ? 'bg-amber-500/20 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'}">${isPro ? 'PRO' : 'FREE'}</span></td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${granted.length > 0 ? 'bg-indigo-500/20 text-indigo-300' : 'bg-emerald-500/15 text-emerald-400'}">
+                ${granted.length > 0 ? 'FREE + GIFTED' : 'FREE'}
+              </span>
+            </td>
+            <td class="px-4 py-3">${modelCheckboxes}</td>
             <td class="px-4 py-3 font-mono">${u.todayUsage || 0}</td>
-            <td class="px-4 py-3">${u.threadCount || 0}</td>
-            <td class="px-4 py-3 text-right">
-              <button type="button" class="toggle-plan-btn px-3 py-1 rounded-lg font-medium ${isPro ? 'bg-rose-500/15 text-rose-400 hover:bg-rose-500/25' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'}">
-                ${isPro ? 'Revoke Pro' : 'Grant Pro'}
-              </button>
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              ${granted.length > 0 ? '<button type="button" class="revoke-btn px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 font-medium">Clear Models</button>' : '<span class="text-slate-500">—</span>'}
             </td>
           `;
-          tr.querySelector('.toggle-plan-btn').addEventListener('click', async () => {
-            await fetch('/api/admin/set-plan', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
-              body: JSON.stringify({ email: u.email, plan: isPro ? 'free' : 'pro' })
-            });
-            loadUsers();
+
+          const getCheckedModels = () => Array.from(tr.querySelectorAll('.grant-model-cb:checked')).map(cb => cb.value);
+
+          tr.querySelectorAll('.grant-model-cb').forEach(cb => {
+            cb.addEventListener('change', () => updateAccess(u.email, getCheckedModels()));
           });
+          const rev = tr.querySelector('.revoke-btn');
+          if (rev) {
+            rev.addEventListener('click', () => updateAccess(u.email, []));
+          }
+
           tbody.appendChild(tr);
         });
       }
