@@ -1142,6 +1142,7 @@
             state.proExpiresAt = active ? remote.proExpiresAt : null;
             state.paidPro = active;
             state.plan = active ? 'pro' : 'free';
+            state.proTier = active ? (remote.proTier || 'standard') : 'free';
             state.grantedModels = Array.isArray(remote.grantedModels) ? remote.grantedModels : [];
             writeJSON(USER_DATA_PREFIX + email, state);
             updateHeaderAndMeta();
