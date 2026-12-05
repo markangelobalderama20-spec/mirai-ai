@@ -334,7 +334,7 @@ app.post('/api/image/generate', async (req, res) => {
       let pLastErr = '';
       for (const pm of pModels) {
         const mParam = pm ? `model=${encodeURIComponent(pm)}&` : '';
-        const pUrl = `https://gen.pollinations.ai/image/${encodeURIComponent(finalPrompt)}?${mParam}width=1024&height=1024&seed=${Date.now()}&nologo=true`;
+        const pUrl = `https://gen.pollinations.ai/image/${encodeURIComponent(finalPrompt)}?${mParam}width=1024&height=1024&seed=${Math.floor(Math.random() * 1000000000)}&nologo=true`;
         const pRes = await fetch(pUrl, { headers: { Authorization: `Bearer ${pollinationsKey}` } });
         if (pRes.ok && (pRes.headers.get('content-type') || '').startsWith('image/')) {
           const buf = Buffer.from(await pRes.arrayBuffer());
