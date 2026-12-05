@@ -502,7 +502,8 @@ app.post('/api/video/generate', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const db = readDb();
   const norm = normalizeUserPlan(db.users[email]);
-  if (!norm.isPro || (norm.proTier !== 'plus' && norm.proTier !== 'max')) {
+  const hasVideo = (norm.isPro && (norm.proTier === 'plus' || norm.proTier === 'max')) || norm.grantedModels.includes('mirai-video');
+  if (!hasVideo) {
     return res.status(403).json({
       error: { message: 'AI Video Generation requires MIRAI Pro More Usage (₱499) or Max Usage plan.' }
     });
