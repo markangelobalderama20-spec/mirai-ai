@@ -153,6 +153,10 @@
             Upgrade to MIRAI Pro
           </button>
         </div>
+        <a href="/tools" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
+          <i data-lucide="layout-grid" class="w-4 h-4 text-cyan-500"></i>
+          <span class="flex-1 text-left">Business &amp; AI Tools</span>
+        </a>
         <button id="openPersonaBtn" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
           <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-500"></i>
           <span class="flex-1 text-left">AI Persona & Prompt</span>
@@ -939,6 +943,18 @@
         currentUser = user;
         writeJSON(SESSION_KEY, user);
         state = loadUserState(user.email);
+        if (user && user.email) {
+          fetch('/api/user/data?email=' + encodeURIComponent(user.email))
+            .then(r => r.ok ? r.json() : null)
+            .then(remote => {
+              if (remote && remote.paidPro === true && state.plan !== 'pro') {
+                state.paidPro = true;
+                state.plan = 'pro';
+                saveState();
+                updateHeaderAndMeta();
+              }
+            }).catch(() => {});
+        }
         syncAuthUI();
         closeAuthModal();
         applyTheme();
