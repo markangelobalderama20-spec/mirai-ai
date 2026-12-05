@@ -242,6 +242,21 @@
       <div class="shrink-0 px-4 sm:px-6 pb-4 pt-2 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent dark:from-[#0b0f19] dark:via-[#0b0f19] dark:to-transparent">
         <div class="max-w-3xl mx-auto">
           <div id="attachmentPreviewBar" class="hidden mb-2 flex flex-wrap gap-2"></div>
+          <div id="imageOptionsBar" class="hidden mb-2 flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-violet-500/10 border border-violet-500/25 text-xs">
+            <span class="font-semibold text-violet-600 dark:text-violet-300 flex items-center gap-1"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Image:</span>
+            <select id="imgRatioSelect" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] focus:outline-none">
+              <option value="1:1">1:1 (Profile / Square)</option>
+              <option value="16:9">16:9 (YouTube / Wide)</option>
+              <option value="9:16">9:16 (TikTok / Reels)</option>
+            </select>
+            <select id="imgStyleSelect" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] focus:outline-none">
+              <option value="auto">Style: Auto</option>
+              <option value="realistic">Style: Realistic</option>
+              <option value="anime">Style: Anime</option>
+              <option value="3d">Style: 3D Render</option>
+              <option value="logo">Style: Logo / Icon</option>
+            </select>
+          </div>
           <form id="chatForm" class="relative flex flex-col gap-1.5 bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-slate-700/80 rounded-2xl p-2.5 shadow-sm focus-within:ring-2 focus-within:ring-indigo-500/50 focus-within:border-indigo-500 transition">
             <input id="fileInput" type="file" multiple accept="image/*,.pdf,.txt,.md,.csv,.json,.js,.ts,.py,.html,.css" class="hidden" />
             <textarea
@@ -925,6 +940,9 @@
         attachBtn: document.getElementById('attachBtn'),
         webSearchToggle: document.getElementById('webSearchToggle'),
         imageModeToggle: document.getElementById('imageModeToggle'),
+        imageOptionsBar: document.getElementById('imageOptionsBar'),
+        imgRatioSelect: document.getElementById('imgRatioSelect'),
+        imgStyleSelect: document.getElementById('imgStyleSelect'),
         promptInput: document.getElementById('promptInput'),
         sendBtn: document.getElementById('sendBtn'),
         stopBtn: document.getElementById('stopBtn'),
@@ -1662,6 +1680,44 @@
         return html;
       }
 
+      let activeSpeakBtn = null;
+      function toggleSpeakMessage(rawText, btn) {
+        if (!('speechSynthesis' in window)) {
+          showToast('Voice read-aloud is not supported in this browser.');
+          return;
+        }
+        const wasSame = activeSpeakBtn === btn && window.speechSynthesis.speaking;
+        window.speechSynthesis.cancel();
+        if (activeSpeakBtn) {
+          const sp = activeSpeakBtn.querySelector('span');
+          if (sp) sp.textContent = 'Listen';
+          activeSpeakBtn.classList.remove('text-indigo-500');
+          activeSpeakBtn = null;
+        }
+        if (wasSame) return;
+
+        const cleanSpeech = String(rawText || '')
+          .replace(/```[\s\S]*?```/g, ' Code snippet. ')
+          .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+          .replace(/[#*_`>~]/g, '')
+          .trim();
+        if (!cleanSpeech) return;
+
+        const utter = new SpeechSynthesisUtterance(cleanSpeech);
+        utter.lang = getSelectedLanguageObj().speech || 'en-US';
+        utter.rate = 1.02;
+        activeSpeakBtn = btn;
+        const label = btn.querySelector('span');
+        if (label) label.textContent = 'Stop';
+        btn.classList.add('text-indigo-500');
+        utter.onend = utter.onerror = () => {
+          if (label) label.textContent = 'Listen';
+          btn.classList.remove('text-indigo-500');
+          if (activeSpeakBtn === btn) activeSpeakBtn = null;
+        };
+        window.speechSynthesis.speak(utter);
+      }
+
       function renderMessages() {
         const thread = getActiveThread();
         el.chatContainer.innerHTML = '';
@@ -1758,6 +1814,10 @@
                     <i data-lucide="copy" class="w-3 h-3"></i>
                     <span>Copy</span>
                   </button>
+                  <button type="button" class="speak-msg-btn inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-indigo-500 transition" data-msg-idx="${index}" title="Read aloud">
+                    <i data-lucide="volume-2" class="w-3 h-3"></i>
+                    <span>Listen</span>
+                  </button>
                   ${index === thread.messages.length - 1 ? `
                     <button type="button" class="regen-msg-btn inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-indigo-500 transition">
                       <i data-lucide="refresh-cw" class="w-3 h-3"></i>
@@ -1780,6 +1840,12 @@
           btn.addEventListener('click', () => {
             const idx = Number(btn.dataset.msgIdx);
             if (thread.messages[idx]) copyText(thread.messages[idx].content);
+          });
+        });
+        el.chatContainer.querySelectorAll('.speak-msg-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.msgIdx);
+            if (thread.messages[idx]) toggleSpeakMessage(thread.messages[idx].content, btn);
           });
         });
         el.chatContainer.querySelectorAll('.regen-msg-btn').forEach(btn => {
@@ -1841,7 +1907,7 @@
         const mems = Array.isArray(state.memories) && state.memories.length > 0
           ? '\n\nUser Saved Memory:\n' + state.memories.map(m => `- ${m}`).join('\n')
           : '';
-        return `${securityCore}\n\n${base}${boost}${ansNote}${locNote}${safeNote}${mems}\n\nAlways respond in ${getSelectedLanguageObj().name}.`;
+        return `${securityCore}\n\n${base}${boost}${ansNote}${locNote}${safeNote}${mems}\n\nUnderstand ANY language or dialect the user writes in (Tagalog, Taglish, Bisaya, English, Japanese, Korean, Spanish, etc.). Respond in ${getSelectedLanguageObj().name} by default, or match the user\'s language naturally if they write in another language.`;
       }
 
       function buildGeminiContents(messages) {
@@ -1905,7 +1971,7 @@
             const imgRes = await fetch('/api/image/generate', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ prompt: imgPrompt, childSafe: state.childSafe }),
+              body: JSON.stringify({ prompt: imgPrompt, childSafe: state.childSafe, aspectRatio: el.imgRatioSelect?.value || '1:1', style: el.imgStyleSelect?.value || 'auto' }),
               signal: activeAbortController.signal
             });
             const imgData = await imgRes.json().catch(() => ({}));
@@ -2165,6 +2231,9 @@
         el.promptInput.placeholder = imageModeEnabled
           ? 'Describe the image you want MIRAI AI to generate...'
           : 'Ask MIRAI AI anything...';
+        if (el.imageOptionsBar) {
+          el.imageOptionsBar.classList.toggle('hidden', !imageModeEnabled);
+        }
       }
 
       el.webSearchToggle.addEventListener('click', () => {
