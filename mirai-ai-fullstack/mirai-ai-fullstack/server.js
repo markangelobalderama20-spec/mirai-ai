@@ -104,7 +104,7 @@ app.get('/api/admin/users', (req, res) => {
   res.json({ users });
 });
 
-// Grant free individual models
+// Grant 3-day or 7-day free Pro access (no 30-day or lifetime) + free individual models
 app.post('/api/admin/grant-access', (req, res) => {
   if (req.headers['x-admin-key'] !== ADMIN_KEY) {
     return res.status(401).json({ error: 'Unauthorized' });
@@ -182,7 +182,7 @@ app.post('/api/chat/stream', async (req, res) => {
   }
 });
 
-// Paid upgrade checkout endpoint (supports PAYMONGO_SECRET_KEY or PRO_CHECKOUT_URL)
+// Paid upgrade checkout endpoint (supports MAYA_PUBLIC_KEY, PAYMONGO_SECRET_KEY, or PRO_CHECKOUT_URL)
 app.post('/api/billing/checkout', async (req, res) => {
   const tierPrices = {
     monthly: { standard: 29900, plus: 59900, max: 149900 },
@@ -192,6 +192,43 @@ app.post('/api/billing/checkout', async (req, res) => {
   const tier = String(req.body.tier || 'standard');
   const amount = (tierPrices[cycle] && tierPrices[cycle][tier]) || 29900;
   const method = String(req.body.method || 'gcash');
+  const mayaPublicKey = (process.env.MAYA_PUBLIC_KEY || '').trim();
+  if (mayaPublicKey) {
+    try {
+      const origin = `${req.protocol}://${req.get('host')}`;
+      const mayaBase = process.env.MAYA_ENV === 'sandbox'
+        ? 'https://pg-sandbox.paymaya.com'
+        : 'https://pg.paymaya.com';
+      const auth = Buffer.from(`${mayaPublicKey}:`).toString('base64');
+      const valuePhp = Math.round(amount / 100);
+      const rrn = `MIRAI-${Date.now()}`;
+      const mayaRes = await fetch(`${mayaBase}/checkout/v1/checkouts`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Basic ${auth}`
+        },
+        body: JSON.stringify({
+          totalAmount: { value: valuePhp, currency: 'PHP' },
+          items: [{ name: `MIRAI Pro (${tier} · ${cycle})`, quantity: 1, totalAmount: { value: valuePhp } }],
+          redirectUrl: {
+            success: `${origin}/app?upgraded=1`,
+            failure: `${origin}/upgrade?status=failed`,
+            cancel: `${origin}/upgrade`
+          },
+          requestReferenceNumber: rrn
+        })
+      });
+      const mayaData = await mayaRes.json();
+      if (mayaData?.redirectUrl) {
+        return res.json({ checkoutUrl: mayaData.redirectUrl });
+      }
+      return res.json({ checkoutUrl: null, message: mayaData?.message || 'Maya Checkout error.' });
+    } catch (err) {
+      return res.json({ checkoutUrl: null, message: err.message });
+    }
+  }
+
   const paymongoKey = (process.env.PAYMONGO_SECRET_KEY || '').trim();
 
   if (paymongoKey) {
