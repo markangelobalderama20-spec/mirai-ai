@@ -274,6 +274,38 @@ app.post('/api/chat/stream', async (req, res) => {
 });
 
 
+// Translate/refine Tagalog, Taglish, or conversational prompts into exact English visual prompts
+async function refineImagePromptWithGemini(rawPrompt, childSafe) {
+  if (!GEMINI_API_KEY) return rawPrompt;
+  const sysText = [
+    'You are an exact image-prompt translator and optimizer.',
+    'Convert the user request (whether English, Tagalog, or Taglish) into a clear, literal, descriptive English prompt for an AI image generator.',
+    'STRICT RULE: Keep the exact subject, objects, setting, colors, text, and style the user requested. Never replace or alter their main subject.',
+    childSafe ? 'Ensure the description is strictly family-friendly and safe for all ages.' : '',
+    'Output ONLY the English image prompt, nothing else.'
+  ].filter(Boolean).join(' ');
+
+  for (const m of [GEMINI_MODEL, 'gemini-2.5-flash-lite', 'gemini-2.0-flash']) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sysText }] },
+          contents: [{ role: 'user', parts: [{ text: rawPrompt }] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 200 }
+        })
+      });
+      if (r.ok) {
+        const d = await r.json();
+        const out = d?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (out) return out.replace(/^["']|["']$/g, '').slice(0, 900);
+      }
+    } catch {}
+  }
+  return rawPrompt;
+}
+
 // Server-side AI Image Generation endpoint (supports POLLINATIONS_API_KEY, HF_TOKEN, or Gemini Billing)
 app.post('/api/image/generate', async (req, res) => {
   if (!checkRateLimit(req, 15, 60000)) {
@@ -289,15 +321,16 @@ app.post('/api/image/generate', async (req, res) => {
   }
 
   const childSafe = Boolean(req.body?.childSafe);
+  const refinedPrompt = await refineImagePromptWithGemini(rawPrompt, childSafe);
   const finalPrompt = childSafe
-    ? `${rawPrompt}. Family-friendly, safe for all ages, clean illustration.`
-    : rawPrompt;
+    ? `${refinedPrompt}. Family-friendly, safe for all ages, clean illustration.`
+    : refinedPrompt;
 
   try {
     // 1. Optional free Pollinations API key (from enter.pollinations.ai)
     const pollinationsKey = (process.env.POLLINATIONS_API_KEY || '').trim();
     if (pollinationsKey) {
-      const pUrl = `https://gen.pollinations.ai/image/${encodeURIComponent(finalPrompt)}?model=black-forest-labs/flux.1-schnell&width=1024&height=1024&nologo=true`;
+      const pUrl = `https://gen.pollinations.ai/image/${encodeURIComponent(finalPrompt)}?model=black-forest-labs/flux.1-schnell&width=1024&height=1024&seed=${Date.now()}&nologo=true`;
       const pRes = await fetch(pUrl, { headers: { Authorization: `Bearer ${pollinationsKey}` } });
       if (pRes.ok && (pRes.headers.get('content-type') || '').startsWith('image/')) {
         const buf = Buffer.from(await pRes.arrayBuffer());
