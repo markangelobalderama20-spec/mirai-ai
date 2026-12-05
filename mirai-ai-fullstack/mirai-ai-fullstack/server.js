@@ -7,7 +7,7 @@ const path = require('path');
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '15mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
 const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
@@ -43,10 +43,13 @@ function normalizeUserPlan(u) {
   };
 }
 
-// Clean page routes
+// Clean page routes: Landing page at /, Chat app at /app
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'landing.html')));
+app.get('/app', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 app.get('/landing', (req, res) => res.sendFile(path.join(__dirname, 'public', 'landing.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
 app.get('/tools', (req, res) => res.sendFile(path.join(__dirname, 'public', 'tools.html')));
+app.get('/upgrade', (req, res) => res.sendFile(path.join(__dirname, 'public', 'upgrade.html')));
 
 // Persistent user data endpoints
 app.get('/api/user/data', (req, res) => {
@@ -166,8 +169,47 @@ app.post('/api/chat/stream', async (req, res) => {
   }
 });
 
-// Paid upgrade checkout endpoint (set PRO_CHECKOUT_URL in Render Env Vars)
-app.post('/api/billing/checkout', (req, res) => {
+// Paid upgrade checkout endpoint (supports PAYMONGO_SECRET_KEY or PRO_CHECKOUT_URL)
+app.post('/api/billing/checkout', async (req, res) => {
+  const tierPrices = { standard: 29900, plus: 59900, max: 149900 };
+  const tier = String(req.body.tier || 'standard');
+  const amount = tierPrices[tier] || 29900;
+  const method = String(req.body.method || 'gcash');
+  const paymongoKey = (process.env.PAYMONGO_SECRET_KEY || '').trim();
+
+  if (paymongoKey) {
+    try {
+      const origin = `${req.protocol}://${req.get('host')}`;
+      const auth = Buffer.from(`${paymongoKey}:`).toString('base64');
+      const pmRes = await fetch('https://api.paymongo.com/v1/checkout_sessions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Basic ${auth}`
+        },
+        body: JSON.stringify({
+          data: {
+            attributes: {
+              send_email_receipt: true,
+              show_description: true,
+              show_line_items: true,
+              payment_method_types: [method === 'paymaya' ? 'paymaya' : (method === 'card' ? 'card' : 'gcash')],
+              line_items: [{ currency: 'PHP', amount, name: `MIRAI Pro (${tier})`, quantity: 1 }],
+              success_url: `${origin}/app?upgraded=1`,
+              cancel_url: `${origin}/upgrade`
+            }
+          }
+        })
+      });
+      const pmData = await pmRes.json();
+      const url = pmData?.data?.attributes?.checkout_url;
+      if (url) return res.json({ checkoutUrl: url });
+      return res.json({ checkoutUrl: null, message: pmData?.errors?.[0]?.detail || 'PayMongo checkout error.' });
+    } catch (err) {
+      return res.json({ checkoutUrl: null, message: err.message });
+    }
+  }
+
   const checkoutUrl = (process.env.PRO_CHECKOUT_URL || '').trim();
   if (!checkoutUrl) {
     return res.json({ checkoutUrl: null });
