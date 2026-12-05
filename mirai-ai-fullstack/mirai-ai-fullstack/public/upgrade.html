@@ -22,7 +22,15 @@
       <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white font-bold text-sm">M</div>
     </header>
 
-    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mb-8">Configure your MIRAI Pro plan</h1>
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Configure your MIRAI Pro plan</h1>
+
+      <!-- Monthly / Annual Billing Toggle -->
+      <div class="inline-flex items-center p-1 rounded-xl bg-[#111827] border border-slate-800 text-xs font-semibold">
+        <button id="cycleMonthlyBtn" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 text-white transition">Monthly</button>
+        <button id="cycleAnnualBtn" type="button" class="px-4 py-2 rounded-lg text-slate-400 hover:text-white transition">Annual <span class="text-emerald-400 ml-1">Save 30%</span></button>
+      </div>
+    </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <!-- Left Column: Tiers + Payment Method -->
@@ -35,15 +43,15 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <button type="button" data-tier="standard" class="tier-card text-left p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-500/10 transition">
-              <div class="text-lg font-bold">₱299</div>
+              <div id="tierPriceStandard" class="text-lg font-bold">₱299</div>
               <div class="text-xs text-slate-300 mt-0.5">Standard</div>
             </button>
             <button type="button" data-tier="plus" class="tier-card text-left p-4 rounded-2xl border border-slate-800 bg-[#111827] hover:border-slate-700 transition">
-              <div class="text-lg font-bold">₱599</div>
+              <div id="tierPricePlus" class="text-lg font-bold">₱599</div>
               <div class="text-xs text-slate-400 mt-0.5">More usage</div>
             </button>
             <button type="button" data-tier="max" class="tier-card text-left p-4 rounded-2xl border border-slate-800 bg-[#111827] hover:border-slate-700 transition">
-              <div class="text-lg font-bold">₱1,499</div>
+              <div id="tierPriceMax" class="text-lg font-bold">₱1,499</div>
               <div class="text-xs text-slate-400 mt-0.5">Max usage</div>
             </button>
           </div>
@@ -92,7 +100,7 @@
 
           <div class="border-t border-slate-800 pt-4 space-y-2 text-xs">
             <div class="flex justify-between text-slate-400">
-              <span>Monthly subscription (ex. VAT)</span>
+              <span id="summaryCycleLabel">Monthly subscription (ex. VAT)</span>
               <span id="summarySub">₱266.96</span>
             </div>
             <div class="flex justify-between text-slate-400">
@@ -111,7 +119,7 @@
             Upgrade to MIRAI Pro
           </button>
 
-          <p class="text-[11px] text-slate-500 leading-relaxed">
+          <p id="renewalNote" class="text-[11px] text-slate-500 leading-relaxed">
             Renews monthly until canceled. Cancel anytime in Settings. Payments are processed securely via PayMongo / Stripe once linked.
           </p>
         </div>
@@ -122,11 +130,12 @@
   <script>
     (function () {
       const TIERS = {
-        standard: { name: 'Standard', price: 299, quota: 'Unlimited daily messages (Standard speed)' },
-        plus: { name: 'More usage', price: 599, quota: 'Unlimited messages + Higher file limits' },
-        max: { name: 'Max usage', price: 1499, quota: 'Maximum priority & deep-context power' }
+        standard: { name: 'Standard', monthly: 299, annual: 2499, quota: 'Unlimited daily messages (Standard speed)' },
+        plus: { name: 'More usage', monthly: 599, annual: 4999, quota: 'Unlimited messages + Higher file limits' },
+        max: { name: 'Max usage', monthly: 1499, annual: 12499, quota: 'Maximum priority & deep-context power' }
       };
 
+      let billingCycle = 'monthly';
       let selectedTier = 'standard';
       let selectedMethod = 'gcash';
 
@@ -136,15 +145,37 @@
       } catch {}
 
       function renderSummary() {
+        document.getElementById('tierPriceStandard').textContent = '₱' + TIERS.standard[billingCycle].toLocaleString();
+        document.getElementById('tierPricePlus').textContent = '₱' + TIERS.plus[billingCycle].toLocaleString();
+        document.getElementById('tierPriceMax').textContent = '₱' + TIERS.max[billingCycle].toLocaleString();
+
         const t = TIERS[selectedTier];
-        const base = t.price / 1.12;
-        const vat = t.price - base;
-        document.getElementById('summaryTitle').textContent = `MIRAI Pro · ${t.name}`;
+        const price = t[billingCycle];
+        const base = price / 1.12;
+        const vat = price - base;
+        document.getElementById('summaryTitle').textContent = `MIRAI Pro · ${t.name} (${billingCycle === 'annual' ? 'Annual' : 'Monthly'})`;
         document.getElementById('summaryQuota').textContent = t.quota;
-        document.getElementById('summarySub').textContent = '₱' + base.toFixed(2);
-        document.getElementById('summaryVat').textContent = '₱' + vat.toFixed(2);
-        document.getElementById('summaryTotal').textContent = '₱' + t.price.toLocaleString('en-PH', { minimumFractionDigits: 2 });
+        document.getElementById('summaryCycleLabel').textContent = `${billingCycle === 'annual' ? 'Annual' : 'Monthly'} subscription (ex. VAT)`;
+        document.getElementById('summarySub').textContent = '₱' + base.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById('summaryVat').textContent = '₱' + vat.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById('summaryTotal').textContent = '₱' + price.toLocaleString('en-PH', { minimumFractionDigits: 2 });
+        document.getElementById('renewalNote').textContent = `Renews ${billingCycle === 'annual' ? 'annually' : 'monthly'} until canceled. Cancel anytime in Settings. Payments are processed securely via PayMongo / Stripe once linked.`;
       }
+
+      const mBtn = document.getElementById('cycleMonthlyBtn');
+      const aBtn = document.getElementById('cycleAnnualBtn');
+      mBtn.addEventListener('click', () => {
+        billingCycle = 'monthly';
+        mBtn.className = 'px-4 py-2 rounded-lg bg-indigo-600 text-white transition';
+        aBtn.className = 'px-4 py-2 rounded-lg text-slate-400 hover:text-white transition';
+        renderSummary();
+      });
+      aBtn.addEventListener('click', () => {
+        billingCycle = 'annual';
+        aBtn.className = 'px-4 py-2 rounded-lg bg-indigo-600 text-white transition';
+        mBtn.className = 'px-4 py-2 rounded-lg text-slate-400 hover:text-white transition';
+        renderSummary();
+      });
 
       document.querySelectorAll('.tier-card').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -181,7 +212,7 @@
           const res = await fetch('/api/billing/checkout', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tier: selectedTier, method: selectedMethod, email })
+            body: JSON.stringify({ tier: selectedTier, cycle: billingCycle, method: selectedMethod, email })
           });
           const data = await res.json();
           if (data.checkoutUrl) {
