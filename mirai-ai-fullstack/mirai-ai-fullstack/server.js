@@ -546,6 +546,25 @@ app.post('/api/video/generate', async (req, res) => {
       }
       lastErr = await vRes.text().catch(() => `HTTP ${vRes.status}`);
     }
+
+    // Free Fallback: generate 16:9 AI scene for in-browser cinematic Motion Video
+    for (const pm of ['', 'flux', 'black-forest-labs/flux.1-schnell']) {
+      const mParam = pm ? `model=${encodeURIComponent(pm)}&` : '';
+      const imgUrl = `https://gen.pollinations.ai/image/${encodeURIComponent(finalPrompt)}?${mParam}width=1280&height=720&seed=${Math.floor(Math.random() * 1000000000)}&nologo=true`;
+      const imgRes = await fetch(imgUrl, { headers: { Authorization: `Bearer ${pollinationsKey}` } });
+      if (imgRes.ok && (imgRes.headers.get('content-type') || '').startsWith('image/')) {
+        const buf = Buffer.from(await imgRes.arrayBuffer());
+        return res.json({
+          fallbackMotionImage: {
+            mime: imgRes.headers.get('content-type') || 'image/jpeg',
+            base64: buf.toString('base64')
+          },
+          text: 'Here is your generated AI Motion Video:',
+          model: 'MIRAI Motion Video'
+        });
+      }
+    }
+
     return res.status(502).json({ error: { message: `Video generation error: ${lastErr.slice(0, 220)}` } });
   } catch (err) {
     return res.status(500).json({ error: { message: err.message } });
