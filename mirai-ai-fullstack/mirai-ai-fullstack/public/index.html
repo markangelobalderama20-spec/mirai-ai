@@ -286,6 +286,11 @@
                   <i data-lucide="image" class="w-3.5 h-3.5"></i>
                   <span class="hidden sm:inline">Image</span>
                 </button>
+                <button type="button" id="videoModeToggle" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent transition flex items-center gap-1 shrink-0" title="Generate AI Video (Requires ₱499+ More Usage Plan)">
+                  <i data-lucide="video" class="w-3.5 h-3.5"></i>
+                  <span class="hidden sm:inline">Video</span>
+                  <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-amber-500/20 text-amber-400">₱499+</span>
+                </button>
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <button type="button" id="voiceBtn" class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Voice input">
@@ -855,6 +860,7 @@
       const DEFAULT_STATE = {
         theme: 'midnight',
         plan: 'free',
+        proTier: 'free',
         selectedModelId: 'mirai-lite',
         usage: { date: '', count: 0 },
         language: 'en',
@@ -888,6 +894,7 @@
       let pendingAttachments = [];
       let webSearchEnabled = false;
       let imageModeEnabled = false;
+      let videoModeEnabled = false;
       let pendingEmail = '';
       let isNewEmailAccount = false;
 
@@ -949,6 +956,7 @@
         attachBtn: document.getElementById('attachBtn'),
         webSearchToggle: document.getElementById('webSearchToggle'),
         imageModeToggle: document.getElementById('imageModeToggle'),
+        videoModeToggle: document.getElementById('videoModeToggle'),
         imageOptionsBar: document.getElementById('imageOptionsBar'),
         imgRatioSelect: document.getElementById('imgRatioSelect'),
         imgStyleSelect: document.getElementById('imgStyleSelect'),
@@ -1814,6 +1822,16 @@
               </div>
             `;
           } else {
+            const genVidHtml = msg.generatedVideo ? `
+              <div class="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700/80 bg-slate-900/5 dark:bg-slate-950/40 max-w-md pt-1">
+                <video src="data:${escapeHtml(msg.generatedVideo.mime)};base64,${msg.generatedVideo.base64}" controls autoplay loop muted playsinline class="w-full h-auto"></video>
+                <div class="px-3 py-2 flex items-center justify-between text-[11px] bg-white/80 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800">
+                  <span class="text-slate-500 dark:text-slate-400 font-medium">Generated Video · MIRAI AI</span>
+                  <a href="data:${escapeHtml(msg.generatedVideo.mime)};base64,${msg.generatedVideo.base64}" download="mirai-video-${Date.now()}.mp4" class="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
+                    <i data-lucide="download" class="w-3 h-3"></i> Download MP4
+                  </a>
+                </div>
+              </div>` : '';
             const genImgHtml = Array.isArray(msg.generatedImages) && msg.generatedImages.length > 0 ? `
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 ${msg.generatedImages.map((img, i) => `
@@ -1839,6 +1857,7 @@
               <div class="flex-1 min-w-0 space-y-2">
                 <div class="prose-ai text-sm sm:text-[15px] text-slate-800 dark:text-slate-100">${renderMarkdown(msg.content)}</div>
                 ${genImgHtml}
+                ${genVidHtml}
                 ${sourcesHtml}
                 ${state.devMode && msg.meta ? `<div class="text-[10px] font-mono text-indigo-400/80">${escapeHtml(msg.meta)}</div>` : ''}
                 <div class="flex items-center gap-2 pt-1">
@@ -2009,11 +2028,27 @@
         const lastUserMsg = thread.messages[thread.messages.length - 2];
         const rawUserText = String(lastUserMsg?.content || '').trim();
         const isImagineCmd = /^\/imagine\s+/i.test(rawUserText);
-        const wantsImage = imageModeEnabled || isImagineCmd;
+        const wantsVideo = videoModeEnabled;
+        const wantsImage = !wantsVideo && (imageModeEnabled || isImagineCmd);
         const imgPrompt = isImagineCmd ? rawUserText.replace(/^\/imagine\s+/i, '').trim() : rawUserText;
 
         try {
-          if (wantsImage) {
+          if (wantsVideo) {
+            aiMsg.content = 'Generating video (this may take ~15-30 seconds)...';
+            renderMessages();
+            const vidRes = await fetch('/api/video/generate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email: currentUser?.email || '', prompt: rawUserText, childSafe: state.childSafe }),
+              signal: activeAbortController.signal
+            });
+            const vidData = await vidRes.json().catch(() => ({}));
+            if (!vidRes.ok) {
+              throw new Error(vidData?.error?.message || `HTTP ${vidRes.status}`);
+            }
+            aiMsg.generatedVideo = { mime: vidData.mime || 'video/mp4', base64: vidData.videoBase64 };
+            aiMsg.content = vidData.text || 'Here is your generated video:';
+          } else if (wantsImage) {
             aiMsg.content = 'Generating image...';
             renderMessages();
             const imgRes = await fetch('/api/image/generate', {
@@ -2318,9 +2353,12 @@
         el.imageModeToggle.className = imageModeEnabled
           ? 'px-2.5 py-1.5 rounded-xl text-xs font-medium bg-violet-500/15 text-violet-600 dark:text-violet-300 border border-violet-500/30 transition flex items-center gap-1 shrink-0'
           : 'px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent transition flex items-center gap-1 shrink-0';
-        el.promptInput.placeholder = imageModeEnabled
-          ? 'Describe the image you want MIRAI AI to generate...'
-          : 'Ask MIRAI AI anything...';
+        el.videoModeToggle.className = videoModeEnabled
+          ? 'px-2.5 py-1.5 rounded-xl text-xs font-medium bg-amber-500/15 text-amber-500 border border-amber-500/30 transition flex items-center gap-1 shrink-0'
+          : 'px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent transition flex items-center gap-1 shrink-0';
+        el.promptInput.placeholder = videoModeEnabled
+          ? 'Describe the video you want MIRAI AI to generate...'
+          : (imageModeEnabled ? 'Describe the image you want MIRAI AI to generate...' : 'Ask MIRAI AI anything...');
         if (el.imageOptionsBar) {
           el.imageOptionsBar.classList.toggle('hidden', !imageModeEnabled);
         }
@@ -2328,16 +2366,29 @@
 
       el.webSearchToggle.addEventListener('click', () => {
         webSearchEnabled = !webSearchEnabled;
-        if (webSearchEnabled) imageModeEnabled = false;
+        if (webSearchEnabled) { imageModeEnabled = false; videoModeEnabled = false; }
         syncComposerModeButtons();
         showToast(webSearchEnabled ? 'Live Web Search ON' : 'Live Web Search OFF');
       });
 
       el.imageModeToggle.addEventListener('click', () => {
         imageModeEnabled = !imageModeEnabled;
-        if (imageModeEnabled) webSearchEnabled = false;
+        if (imageModeEnabled) { webSearchEnabled = false; videoModeEnabled = false; }
         syncComposerModeButtons();
         showToast(imageModeEnabled ? 'AI Image Generation ON (10 usage/image)' : 'AI Image Generation OFF');
+      });
+
+      el.videoModeToggle.addEventListener('click', () => {
+        const hasVideoAccess = state.plan === 'pro' && (state.proTier === 'plus' || state.proTier === 'max');
+        if (!hasVideoAccess) {
+          showToast('AI Video Generation requires More Usage (₱499) or Max plan!');
+          openModal(el.upgradeModal);
+          return;
+        }
+        videoModeEnabled = !videoModeEnabled;
+        if (videoModeEnabled) { webSearchEnabled = false; imageModeEnabled = false; }
+        syncComposerModeButtons();
+        showToast(videoModeEnabled ? 'AI Video Generation ON' : 'AI Video Generation OFF');
       });
 
       function submitPrompt(text) {
