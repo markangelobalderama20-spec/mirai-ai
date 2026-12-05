@@ -26,14 +26,19 @@ let dbCache = (() => {
   try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { return { users: {} }; }
 })();
 
+function supabaseHeaders(extra = {}) {
+  const h = { apikey: SUPABASE_KEY, ...extra };
+  if (!SUPABASE_KEY.startsWith('sb_')) {
+    h.Authorization = `Bearer ${SUPABASE_KEY}`;
+  }
+  return h;
+}
+
 async function initDb() {
   if (!SUPABASE_URL || !SUPABASE_KEY) return;
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/mirai_store?id=eq.main&select=data`, {
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${SUPABASE_KEY}`
-      }
+      headers: supabaseHeaders()
     });
     if (res.ok) {
       const rows = await res.json();
@@ -42,6 +47,8 @@ async function initDb() {
         fs.writeFileSync(DB_FILE, JSON.stringify(dbCache, null, 2));
         console.log('Loaded MIRAI database from Supabase Cloud.');
       }
+    } else {
+      console.warn('Supabase initDb HTTP', res.status, await res.text().catch(() => ''));
     }
   } catch (err) {
     console.warn('Supabase initDb fallback to local db.json:', err.message);
@@ -52,13 +59,13 @@ function syncDbToSupabase(db) {
   if (!SUPABASE_URL || !SUPABASE_KEY) return;
   fetch(`${SUPABASE_URL}/rest/v1/mirai_store`, {
     method: 'POST',
-    headers: {
-      apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${SUPABASE_KEY}`,
+    headers: supabaseHeaders({
       'Content-Type': 'application/json',
       Prefer: 'resolution=merge-duplicates'
-    },
+    }),
     body: JSON.stringify({ id: 'main', data: db, updated_at: new Date().toISOString() })
+  }).then(async r => {
+    if (!r.ok) console.warn('Supabase sync HTTP', r.status, await r.text().catch(() => ''));
   }).catch(err => console.warn('Supabase sync error:', err.message));
 }
 
