@@ -863,9 +863,13 @@
         if (!mergedApi.model || mergedApi.model === 'gemini-2.5-flash') {
           mergedApi.model = DEFAULT_GEMINI_MODEL;
         }
+        const safePlan = saved.paidPro === true ? 'pro' : 'free';
+        const safeModel = safePlan === 'pro' ? (saved.selectedModelId || 'mirai-lite') : (['mirai-mini', 'mirai-lite', 'mirai-study'].includes(saved.selectedModelId) ? saved.selectedModelId : 'mirai-lite');
         return {
           ...structuredClone(DEFAULT_STATE),
           ...saved,
+          plan: safePlan,
+          selectedModelId: safeModel,
           persona: { ...DEFAULT_STATE.persona, ...(saved.persona || {}) },
           api: mergedApi,
           memories: Array.isArray(saved.memories) ? saved.memories : [],
