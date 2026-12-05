@@ -274,11 +274,8 @@ app.post('/api/chat/stream', async (req, res) => {
 });
 
 
-// Server-side Gemini Image Generation endpoint
+// Server-side AI Image Generation endpoint (supports POLLINATIONS_API_KEY, HF_TOKEN, or Gemini Billing)
 app.post('/api/image/generate', async (req, res) => {
-  if (!GEMINI_API_KEY) {
-    return res.status(500).json({ error: { message: 'Server GEMINI_API_KEY is not configured.' } });
-  }
   if (!checkRateLimit(req, 15, 60000)) {
     return res.status(429).json({ error: { message: 'Image rate limit reached. Please wait a minute.' } });
   }
@@ -296,50 +293,97 @@ app.post('/api/image/generate', async (req, res) => {
     ? `${rawPrompt}. Family-friendly, safe for all ages, clean illustration.`
     : rawPrompt;
 
-  const imgModels = ['gemini-3.1-flash-lite-image', 'gemini-nano-banana-2.1', 'gemini-3.1-flash-image', 'gemini-2.5-flash-image'];
-  const imgBody = JSON.stringify({
-    contents: [{ role: 'user', parts: [{ text: finalPrompt }] }],
-    generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
-    safetySettings: enforceSafetyFloor(null, childSafe)
-  });
-
-  let lastErr = 'Image generation failed.';
   try {
-    for (const modelName of imgModels) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
-      const upstream = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: imgBody
-      });
-      if (upstream.ok) {
-        const data = await upstream.json();
-        const parts = data?.candidates?.[0]?.content?.parts || [];
-        const images = [];
-        let caption = '';
-        for (const p of parts) {
-          if (p.inlineData && p.inlineData.data) {
-            images.push({
-              mime: p.inlineData.mimeType || 'image/png',
-              base64: p.inlineData.data
-            });
-          } else if (typeof p.text === 'string' && p.text.trim()) {
-            caption += (caption ? '\n' : '') + p.text.trim();
-          }
-        }
-        if (images.length > 0) {
-          return res.json({ images, text: caption, model: modelName });
-        }
-        lastErr = caption || 'No image was returned (it may have been filtered by safety settings).';
-        break;
-      }
-      const errTxt = await upstream.text();
-      lastErr = errTxt;
-      if (upstream.status !== 404 && upstream.status !== 503 && upstream.status !== 429) {
-        return res.status(upstream.status).json({ error: { message: errTxt } });
+    // 1. Optional free Pollinations API key (from enter.pollinations.ai)
+    const pollinationsKey = (process.env.POLLINATIONS_API_KEY || '').trim();
+    if (pollinationsKey) {
+      const pUrl = `https://gen.pollinations.ai/image/${encodeURIComponent(finalPrompt)}?model=black-forest-labs/flux.1-schnell&width=1024&height=1024&nologo=true`;
+      const pRes = await fetch(pUrl, { headers: { Authorization: `Bearer ${pollinationsKey}` } });
+      if (pRes.ok && (pRes.headers.get('content-type') || '').startsWith('image/')) {
+        const buf = Buffer.from(await pRes.arrayBuffer());
+        return res.json({
+          images: [{ mime: pRes.headers.get('content-type') || 'image/jpeg', base64: buf.toString('base64') }],
+          text: 'Here is your generated image:',
+          model: 'FLUX.1 Schnell'
+        });
       }
     }
-    return res.status(502).json({ error: { message: lastErr } });
+
+    // 2. Optional free Hugging Face Token (HF_TOKEN)
+    const hfToken = (process.env.HF_TOKEN || '').trim();
+    if (hfToken) {
+      const hfRes = await fetch('https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${hfToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ inputs: finalPrompt })
+      });
+      if (hfRes.ok && (hfRes.headers.get('content-type') || '').startsWith('image/')) {
+        const buf = Buffer.from(await hfRes.arrayBuffer());
+        return res.json({
+          images: [{ mime: hfRes.headers.get('content-type') || 'image/jpeg', base64: buf.toString('base64') }],
+          text: 'Here is your generated image:',
+          model: 'FLUX.1 Schnell (HF)'
+        });
+      }
+    }
+
+    // 3. Gemini native image generation (requires Pay-as-you-go billing on Google AI Studio)
+    if (GEMINI_API_KEY) {
+      const imgModels = ['gemini-3.1-flash-lite-image', 'gemini-nano-banana-2.1', 'gemini-3.1-flash-image', 'gemini-2.5-flash-image'];
+      const imgBody = JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: finalPrompt }] }],
+        generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+        safetySettings: enforceSafetyFloor(null, childSafe)
+      });
+
+      for (const modelName of imgModels) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+        const upstream = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: imgBody
+        });
+        if (upstream.ok) {
+          const data = await upstream.json();
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const images = [];
+          let caption = '';
+          for (const p of parts) {
+            if (p.inlineData && p.inlineData.data) {
+              images.push({ mime: p.inlineData.mimeType || 'image/png', base64: p.inlineData.data });
+            } else if (typeof p.text === 'string' && p.text.trim()) {
+              caption += (caption ? '\n' : '') + p.text.trim();
+            }
+          }
+          if (images.length > 0) {
+            return res.json({ images, text: caption || 'Here is your generated image:', model: modelName });
+          }
+        } else if (upstream.status !== 404 && upstream.status !== 503 && upstream.status !== 429) {
+          const errJson = await upstream.json().catch(() => ({}));
+          return res.status(upstream.status).json({ error: { message: errJson?.error?.message || 'Image generation failed.' } });
+        }
+      }
+    }
+
+    // 4. Zero-config Pollinations fallback attempt
+    const legacyRes = await fetch(`https://image.pollinations.ai/prompt/${encodeURIComponent(finalPrompt)}?width=1024&height=1024&nologo=true`);
+    if (legacyRes.ok && (legacyRes.headers.get('content-type') || '').startsWith('image/')) {
+      const buf = Buffer.from(await legacyRes.arrayBuffer());
+      return res.json({
+        images: [{ mime: legacyRes.headers.get('content-type') || 'image/jpeg', base64: buf.toString('base64') }],
+        text: 'Here is your generated image:',
+        model: 'MIRAI Imagine'
+      });
+    }
+
+    return res.status(402).json({
+      error: {
+        message: 'Google AI Studio Free Tier has 0 quota for image generation. To enable it for free, add a free POLLINATIONS_API_KEY (from enter.pollinations.ai) or HF_TOKEN in Render Environment Variables—or enable Google AI Studio billing.'
+      }
+    });
   } catch (err) {
     return res.status(500).json({ error: { message: err.message } });
   }
