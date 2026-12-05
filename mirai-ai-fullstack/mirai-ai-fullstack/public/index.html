@@ -867,8 +867,11 @@
         if (!mergedApi.model || mergedApi.model === 'gemini-2.5-flash') {
           mergedApi.model = DEFAULT_GEMINI_MODEL;
         }
-        const safePlan = saved.paidPro === true ? 'pro' : 'free';
-        const safeModel = safePlan === 'pro' ? (saved.selectedModelId || 'mirai-lite') : (['mirai-mini', 'mirai-lite', 'mirai-study'].includes(saved.selectedModelId) ? saved.selectedModelId : 'mirai-lite');
+        const hasActiveTrial = typeof saved.proExpiresAt === 'number' && saved.proExpiresAt > Date.now();
+        const safePlan = (saved.paidPro === true && hasActiveTrial) ? 'pro' : 'free';
+        const granted = Array.isArray(saved.grantedModels) ? saved.grantedModels : [];
+        const freeAndGranted = ['mirai-mini', 'mirai-lite', 'mirai-study', ...granted];
+        const safeModel = safePlan === 'pro' ? (saved.selectedModelId || 'mirai-lite') : (freeAndGranted.includes(saved.selectedModelId) ? saved.selectedModelId : 'mirai-lite');
         return {
           ...structuredClone(DEFAULT_STATE),
           ...saved,
@@ -947,9 +950,12 @@
           fetch('/api/user/data?email=' + encodeURIComponent(user.email))
             .then(r => r.ok ? r.json() : null)
             .then(remote => {
-              if (remote && remote.paidPro === true && state.plan !== 'pro') {
-                state.paidPro = true;
-                state.plan = 'pro';
+              if (remote) {
+                const active = typeof remote.proExpiresAt === 'number' && remote.proExpiresAt > Date.now();
+                state.proExpiresAt = active ? remote.proExpiresAt : null;
+                state.paidPro = active;
+                state.plan = active ? 'pro' : 'free';
+                state.grantedModels = Array.isArray(remote.grantedModels) ? remote.grantedModels : [];
                 saveState();
                 updateHeaderAndMeta();
               }
@@ -1244,7 +1250,8 @@
 
       function createModelItem(m) {
         const active = m.id === getActiveModel().id;
-        const locked = m.tier === 'pro' && state.plan !== 'pro';
+        const isGrantedFree = Array.isArray(state.grantedModels) && state.grantedModels.includes(m.id);
+        const locked = m.tier === 'pro' && state.plan !== 'pro' && !isGrantedFree;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `w-full text-left px-2.5 py-2 rounded-xl flex items-start justify-between gap-2 transition ${active ? 'bg-indigo-500/15 text-indigo-400' : 'hover:bg-slate-100 dark:hover:bg-slate-800/80'}`;
@@ -1256,7 +1263,7 @@
             <p class="text-[11px] text-slate-400 truncate">${escapeHtml(m.desc)}</p>
           </div>
           <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${m.tier === 'pro' ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'}">
-            ${locked ? 'LOCKED' : m.tier.toUpperCase()}
+            ${locked ? 'LOCKED' : (isGrantedFree && state.plan !== 'pro' ? 'GIFTED' : m.tier.toUpperCase())}
           </span>
         `;
         btn.addEventListener('click', () => {
