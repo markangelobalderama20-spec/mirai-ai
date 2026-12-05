@@ -279,7 +279,7 @@ async function refineImagePromptWithGemini(rawPrompt, childSafe) {
   if (!GEMINI_API_KEY) return rawPrompt;
   const sysText = [
     'You are an exact image-prompt translator and optimizer.',
-    'Convert the user request (whether English, Tagalog, or Taglish) into a clear, literal, descriptive English prompt for an AI image generator.',
+    'Understand ANY language or dialect (English, Tagalog, Taglish, Bisaya, Japanese, Korean, Spanish, Arabic, etc.) and convert the user request into a clear, literal, descriptive English prompt for an AI image generator.',
     'STRICT RULE: Keep the exact subject, objects, setting, colors, text, and style the user requested. Never replace or alter their main subject.',
     childSafe ? 'Ensure the description is strictly family-friendly and safe for all ages.' : '',
     'Output ONLY the English image prompt, nothing else.'
@@ -330,16 +330,23 @@ app.post('/api/image/generate', async (req, res) => {
     // 1. Optional free Pollinations API key (from enter.pollinations.ai)
     const pollinationsKey = (process.env.POLLINATIONS_API_KEY || '').trim();
     if (pollinationsKey) {
-      const pUrl = `https://gen.pollinations.ai/image/${encodeURIComponent(finalPrompt)}?model=black-forest-labs/flux.1-schnell&width=1024&height=1024&seed=${Date.now()}&nologo=true`;
-      const pRes = await fetch(pUrl, { headers: { Authorization: `Bearer ${pollinationsKey}` } });
-      if (pRes.ok && (pRes.headers.get('content-type') || '').startsWith('image/')) {
-        const buf = Buffer.from(await pRes.arrayBuffer());
-        return res.json({
-          images: [{ mime: pRes.headers.get('content-type') || 'image/jpeg', base64: buf.toString('base64') }],
-          text: 'Here is your generated image:',
-          model: 'FLUX.1 Schnell'
-        });
+      const pModels = ['', 'flux', 'black-forest-labs/flux.1-schnell', 'turbo'];
+      let pLastErr = '';
+      for (const pm of pModels) {
+        const mParam = pm ? `model=${encodeURIComponent(pm)}&` : '';
+        const pUrl = `https://gen.pollinations.ai/image/${encodeURIComponent(finalPrompt)}?${mParam}width=1024&height=1024&seed=${Date.now()}&nologo=true`;
+        const pRes = await fetch(pUrl, { headers: { Authorization: `Bearer ${pollinationsKey}` } });
+        if (pRes.ok && (pRes.headers.get('content-type') || '').startsWith('image/')) {
+          const buf = Buffer.from(await pRes.arrayBuffer());
+          return res.json({
+            images: [{ mime: pRes.headers.get('content-type') || 'image/jpeg', base64: buf.toString('base64') }],
+            text: 'Here is your generated image:',
+            model: pm || 'MIRAI Imagine'
+          });
+        }
+        pLastErr = await pRes.text().catch(() => `HTTP ${pRes.status}`);
       }
+      return res.status(502).json({ error: { message: `Pollinations image error: ${pLastErr.slice(0, 220)}` } });
     }
 
     // 2. Optional free Hugging Face Token (HF_TOKEN)
