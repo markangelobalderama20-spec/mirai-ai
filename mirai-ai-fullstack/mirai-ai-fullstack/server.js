@@ -79,12 +79,13 @@ function writeDb(db) {
 }
 
 function normalizeUserPlan(u) {
-  if (!u) return { isPro: false, proExpiresAt: null, grantedModels: [] };
+  if (!u) return { isPro: false, proTier: 'free', proExpiresAt: null, grantedModels: [] };
   const now = Date.now();
   const hasActiveTrial = typeof u.proExpiresAt === 'number' && u.proExpiresAt > now;
   const grantedModels = Array.isArray(u.grantedModels) ? u.grantedModels : [];
   return {
     isPro: hasActiveTrial,
+    proTier: hasActiveTrial ? (u.proTier || 'standard') : 'free',
     proExpiresAt: hasActiveTrial ? u.proExpiresAt : null,
     grantedModels: hasActiveTrial || grantedModels.length > 0 ? grantedModels : []
   };
@@ -108,6 +109,7 @@ app.get('/api/user/data', (req, res) => {
   const norm = normalizeUserPlan(u);
   u.paidPro = norm.isPro;
   u.plan = norm.isPro ? 'pro' : 'free';
+  u.proTier = norm.proTier;
   u.proExpiresAt = norm.proExpiresAt;
   u.grantedModels = norm.grantedModels;
   res.json(u);
@@ -123,6 +125,7 @@ app.post('/api/user/data', (req, res) => {
   // Server-controlled trial & granted models
   incoming.paidPro = norm.isPro;
   incoming.plan = norm.isPro ? 'pro' : 'free';
+  incoming.proTier = norm.proTier;
   incoming.proExpiresAt = norm.proExpiresAt;
   incoming.grantedModels = norm.grantedModels;
   db.users[email] = incoming;
@@ -490,6 +493,64 @@ app.post('/api/image/generate', async (req, res) => {
   }
 });
 
+// Server-side AI Video Generation endpoint (Requires ₱499+ 'plus' or 'max' plan)
+app.post('/api/video/generate', async (req, res) => {
+  if (!checkRateLimit(req, 6, 60000)) {
+    return res.status(429).json({ error: { message: 'Video rate limit reached. Please wait a minute.' } });
+  }
+
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const db = readDb();
+  const norm = normalizeUserPlan(db.users[email]);
+  if (!norm.isPro || (norm.proTier !== 'plus' && norm.proTier !== 'max')) {
+    return res.status(403).json({
+      error: { message: 'AI Video Generation requires MIRAI Pro More Usage (₱499) or Max Usage plan.' }
+    });
+  }
+
+  const rawPrompt = String(req.body?.prompt || '').trim().slice(0, 1000);
+  if (!rawPrompt) {
+    return res.status(400).json({ error: { message: 'Video prompt is required.' } });
+  }
+  if (isJailbreakAttempt(rawPrompt)) {
+    return res.status(400).json({ error: { message: 'This prompt violates MIRAI AI safety guidelines.' } });
+  }
+
+  const childSafe = Boolean(req.body?.childSafe);
+  const refinedPrompt = await refineImagePromptWithGemini(rawPrompt, childSafe);
+  const finalPrompt = childSafe
+    ? `${refinedPrompt}. Family-friendly, safe for all ages.`
+    : refinedPrompt;
+
+  const pollinationsKey = (process.env.POLLINATIONS_API_KEY || '').trim();
+  if (!pollinationsKey) {
+    return res.status(503).json({ error: { message: 'Video engine is not configured (missing POLLINATIONS_API_KEY).' } });
+  }
+
+  try {
+    const vModels = ['seedance', 'wan', ''];
+    let lastErr = 'Video generation failed.';
+    for (const vm of vModels) {
+      const mParam = vm ? `model=${encodeURIComponent(vm)}&` : '';
+      const vUrl = `https://gen.pollinations.ai/video/${encodeURIComponent(finalPrompt)}?${mParam}nologo=true`;
+      const vRes = await fetch(vUrl, { headers: { Authorization: `Bearer ${pollinationsKey}` } });
+      if (vRes.ok && (vRes.headers.get('content-type') || '').includes('video')) {
+        const buf = Buffer.from(await vRes.arrayBuffer());
+        return res.json({
+          videoBase64: buf.toString('base64'),
+          mime: vRes.headers.get('content-type') || 'video/mp4',
+          text: 'Here is your generated video:',
+          model: vm || 'MIRAI Video'
+        });
+      }
+      lastErr = await vRes.text().catch(() => `HTTP ${vRes.status}`);
+    }
+    return res.status(502).json({ error: { message: `Video generation error: ${lastErr.slice(0, 220)}` } });
+  } catch (err) {
+    return res.status(500).json({ error: { message: err.message } });
+  }
+});
+
 // Direct GCash/Maya config & instant auto-approval endpoint
 app.get('/api/billing/config', (req, res) => {
   const hasGateway = Boolean((process.env.MAYA_PUBLIC_KEY || process.env.PAYMONGO_SECRET_KEY || process.env.PRO_CHECKOUT_URL || '').trim());
@@ -515,8 +576,8 @@ app.post('/api/billing/direct-submit', (req, res) => {
   }
 
   const tierPrices = {
-    monthly: { standard: 299, plus: 599, max: 1499 },
-    annual: { standard: 2499, plus: 4999, max: 12499 }
+    monthly: { standard: 299, plus: 499, max: 1499 },
+    annual: { standard: 2499, plus: 4199, max: 12499 }
   };
   const amountPhp = tierPrices[cycle][tier];
 
@@ -560,12 +621,14 @@ app.post('/api/admin/verify-payment', (req, res) => {
     p.confirmedAt = Date.now();
     db.users[p.email].paidPro = true;
     db.users[p.email].plan = 'pro';
+    db.users[p.email].proTier = p.tier || 'standard';
     db.users[p.email].proExpiresAt = Date.now() + days * 24 * 60 * 60 * 1000;
     db.users[p.email].grantedModels = ['mirai-reasoner', 'mirai-coder', 'mirai-strategist', 'mirai-ultra'];
   } else {
     p.status = 'rejected';
     db.users[p.email].paidPro = false;
     db.users[p.email].plan = 'free';
+    db.users[p.email].proTier = 'free';
     db.users[p.email].proExpiresAt = null;
     db.users[p.email].grantedModels = [];
   }
@@ -576,8 +639,8 @@ app.post('/api/admin/verify-payment', (req, res) => {
 // Paid upgrade checkout endpoint (supports MAYA_PUBLIC_KEY, PAYMONGO_SECRET_KEY, or PRO_CHECKOUT_URL)
 app.post('/api/billing/checkout', async (req, res) => {
   const tierPrices = {
-    monthly: { standard: 29900, plus: 59900, max: 149900 },
-    annual: { standard: 249900, plus: 499900, max: 1249900 }
+    monthly: { standard: 29900, plus: 49900, max: 149900 },
+    annual: { standard: 249900, plus: 419900, max: 1249900 }
   };
   const cycle = req.body.cycle === 'annual' ? 'annual' : 'monthly';
   const tier = String(req.body.tier || 'standard');
