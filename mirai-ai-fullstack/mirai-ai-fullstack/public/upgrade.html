@@ -31,7 +31,7 @@
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      <!-- Left Column: Tiers + Direct GCash/Maya Payment -->
+      <!-- Left Column: Tiers + Payment Method -->
       <div class="lg:col-span-7 space-y-7">
         <div class="space-y-3">
           <div>
@@ -55,40 +55,41 @@
         </div>
 
         <div class="space-y-3">
-          <h2 class="text-sm font-semibold text-slate-200">Direct Payment Method (Instant Auto-Approval)</h2>
-          <div class="grid grid-cols-2 gap-3">
+          <h2 class="text-sm font-semibold text-slate-200">Payment method</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <button type="button" data-method="gcash" class="method-card p-3.5 rounded-xl border-2 border-indigo-500 bg-indigo-500/10 text-left transition">
               <div class="text-sm font-semibold">GCash</div>
-              <div class="text-[11px] text-slate-400">Direct e-Wallet Transfer</div>
+              <div class="text-[11px] text-slate-400">PH e-Wallet</div>
             </button>
-            <button type="button" data-method="maya" class="method-card p-3.5 rounded-xl border border-slate-800 bg-[#111827] hover:border-slate-700 text-left transition">
+            <button type="button" data-method="paymaya" class="method-card p-3.5 rounded-xl border border-slate-800 bg-[#111827] hover:border-slate-700 text-left transition">
               <div class="text-sm font-semibold">Maya</div>
-              <div class="text-[11px] text-slate-400">Direct e-Wallet Transfer</div>
+              <div class="text-[11px] text-slate-400">e-Wallet &amp; QR</div>
+            </button>
+            <button type="button" data-method="card" class="method-card p-3.5 rounded-xl border border-slate-800 bg-[#111827] hover:border-slate-700 text-left transition">
+              <div class="text-sm font-semibold">Card</div>
+              <div class="text-[11px] text-slate-400">Visa / Mastercard</div>
             </button>
           </div>
 
-          <!-- Direct Payment Instructions Box -->
-          <div class="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 space-y-2 text-xs">
-            <p class="font-semibold text-indigo-300">Step 1: Send <span id="sendAmountHint" class="text-white">₱299.00</span> via <span id="sendMethodHint">GCash</span></p>
+          <!-- Gateway / Direct Payment Instructions -->
+          <div id="directInstructionsBox" class="hidden p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 space-y-2 text-xs">
+            <p class="font-semibold text-indigo-300">Send <span id="sendAmountHint" class="text-white">₱299.00</span> via <span id="sendMethodHint">GCash</span></p>
             <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800">
               <div>
-                <p class="text-[11px] text-slate-400" id="accountLabel">GCash Account Number</p>
-                <p id="receiverNumber" class="text-sm font-mono font-bold text-white">0950-550-1035</p>
+                <p class="text-[11px] text-slate-400" id="accountLabel">Merchant Account</p>
+                <p id="receiverNumber" class="text-sm font-mono font-bold text-white"></p>
               </div>
               <button id="copyNumBtn" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">Copy</button>
             </div>
-            <p class="text-[11px] text-slate-400">Step 2: Enter your account email and the GCash/Maya Reference Number below for instant activation.</p>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1.5 mt-2">Payment Reference Number</label>
+              <input id="referenceNoInput" type="text" minlength="8" maxlength="32" placeholder="Enter receipt reference no." class="w-full px-3.5 py-2.5 rounded-xl bg-[#111827] border border-slate-800 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div>
-              <label class="block text-xs font-medium text-slate-400 mb-1.5">Your MIRAI Account Email</label>
-              <input id="billingEmail" type="email" required placeholder="you@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-[#111827] border border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-400 mb-1.5">GCash / Maya Reference No.</label>
-              <input id="referenceNoInput" type="text" required minlength="8" maxlength="32" placeholder="e.g., 901234567890" class="w-full px-3.5 py-2.5 rounded-xl bg-[#111827] border border-slate-800 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
+          <div class="pt-1">
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">Your MIRAI Account Email (for receipt &amp; activation)</label>
+            <input id="billingEmail" type="email" required placeholder="you@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-[#111827] border border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
       </div>
@@ -127,11 +128,11 @@
           <div id="checkoutStatus" class="hidden p-3 rounded-xl text-xs leading-relaxed"></div>
 
           <button id="upgradeSubmitBtn" type="button" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-sm shadow-lg transition">
-            Submit Payment &amp; Activate Pro
+            Continue to Payment
           </button>
 
-          <p id="renewalNote" class="text-[11px] text-slate-500 leading-relaxed">
-            Instant auto-approval upon valid reference number submission. All reference numbers are logged for owner verification.
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            Payments are verified before Pro activation to protect against unauthorized claims.
           </p>
         </div>
       </div>
@@ -149,7 +150,7 @@
       let billingCycle = 'monthly';
       let selectedTier = 'standard';
       let selectedMethod = 'gcash';
-      let paymentConfig = { gcash: '0950-550-1035', maya: '0950-550-1035' };
+      let billingConfig = { hasGateway: false, gcash: '', maya: '' };
 
       try {
         const sess = JSON.parse(localStorage.getItem('mirai_session_v3') || 'null');
@@ -158,8 +159,7 @@
 
       fetch('/api/billing/config').then(r => r.ok ? r.json() : null).then(cfg => {
         if (cfg) {
-          if (cfg.gcash) paymentConfig.gcash = cfg.gcash;
-          if (cfg.maya) paymentConfig.maya = cfg.maya;
+          billingConfig = cfg;
           renderSummary();
         }
       }).catch(() => {});
@@ -181,10 +181,19 @@
         document.getElementById('summarySub').textContent = '₱' + base.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         document.getElementById('summaryVat').textContent = '₱' + vat.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         document.getElementById('summaryTotal').textContent = fmtPrice;
-        document.getElementById('sendAmountHint').textContent = fmtPrice;
-        document.getElementById('sendMethodHint').textContent = selectedMethod === 'maya' ? 'Maya' : 'GCash';
-        document.getElementById('accountLabel').textContent = selectedMethod === 'maya' ? 'Maya Account Number' : 'GCash Account Number';
-        document.getElementById('receiverNumber').textContent = selectedMethod === 'maya' ? paymentConfig.maya : paymentConfig.gcash;
+
+        const directNum = selectedMethod === 'paymaya' ? billingConfig.maya : (selectedMethod === 'gcash' ? billingConfig.gcash : '');
+        const showDirect = !billingConfig.hasGateway && Boolean(directNum);
+        document.getElementById('directInstructionsBox').classList.toggle('hidden', !showDirect);
+        if (showDirect) {
+          document.getElementById('sendAmountHint').textContent = fmtPrice;
+          document.getElementById('sendMethodHint').textContent = selectedMethod === 'paymaya' ? 'Maya' : 'GCash';
+          document.getElementById('accountLabel').textContent = selectedMethod === 'paymaya' ? 'Maya Account' : 'GCash Account';
+          document.getElementById('receiverNumber').textContent = directNum;
+          document.getElementById('upgradeSubmitBtn').textContent = 'Submit Receipt for Verification';
+        } else {
+          document.getElementById('upgradeSubmitBtn').textContent = 'Continue to Payment';
+        }
       }
 
       document.getElementById('copyNumBtn').addEventListener('click', () => {
@@ -237,44 +246,63 @@
         const btn = document.getElementById('upgradeSubmitBtn');
         const statusEl = document.getElementById('checkoutStatus');
         const email = document.getElementById('billingEmail').value.trim();
-        const referenceNo = document.getElementById('referenceNoInput').value.trim();
-
         statusEl.classList.add('hidden');
+
         if (!email || !email.includes('@')) {
           statusEl.textContent = 'Please enter your MIRAI account email.';
           statusEl.className = 'p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300';
           return;
         }
-        if (referenceNo.length < 8) {
-          statusEl.textContent = 'Please enter a valid GCash/Maya Reference Number (at least 8 characters).';
-          statusEl.className = 'p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300';
-          return;
-        }
+
+        const directNum = selectedMethod === 'paymaya' ? billingConfig.maya : (selectedMethod === 'gcash' ? billingConfig.gcash : '');
+        const isDirectMode = !billingConfig.hasGateway && Boolean(directNum);
 
         btn.disabled = true;
-        btn.textContent = 'Verifying & Activating...';
+        btn.textContent = 'Processing...';
 
         try {
-          const res = await fetch('/api/billing/direct-submit', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tier: selectedTier, cycle: billingCycle, method: selectedMethod, email, referenceNo })
-          });
-          const data = await res.json();
-          if (res.ok && data.ok) {
-            statusEl.textContent = 'Approved! Your MIRAI Pro plan is now active. Redirecting...';
-            statusEl.className = 'p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs text-emerald-300';
-            setTimeout(() => { window.location.href = '/app?upgraded=1'; }, 900);
+          if (isDirectMode) {
+            const referenceNo = document.getElementById('referenceNoInput').value.trim();
+            if (referenceNo.length < 8) {
+              statusEl.textContent = 'Please enter a valid payment Reference Number (min 8 characters).';
+              statusEl.className = 'p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300';
+              return;
+            }
+            const res = await fetch('/api/billing/direct-submit', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ tier: selectedTier, cycle: billingCycle, method: selectedMethod, email, referenceNo })
+            });
+            const data = await res.json();
+            if (res.ok && data.ok) {
+              statusEl.textContent = 'Submitted! Your payment is now pending verification and will activate once confirmed.';
+              statusEl.className = 'p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs text-emerald-300';
+              document.getElementById('referenceNoInput').value = '';
+            } else {
+              statusEl.textContent = data.error || 'Could not submit payment.';
+              statusEl.className = 'p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300';
+            }
             return;
           }
-          statusEl.textContent = data.error || 'Could not verify reference number.';
-          statusEl.className = 'p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300';
+
+          const res = await fetch('/api/billing/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tier: selectedTier, cycle: billingCycle, method: selectedMethod, email })
+          });
+          const data = await res.json();
+          if (data.checkoutUrl) {
+            window.location.href = data.checkoutUrl;
+            return;
+          }
+          statusEl.innerHTML = data.message || 'Online checkout is not configured yet. Connect <strong>MAYA_PUBLIC_KEY</strong>, <strong>PAYMONGO_SECRET_KEY</strong>, or <strong>PRO_CHECKOUT_URL</strong> in Render Environment Variables.';
+          statusEl.className = 'p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300';
         } catch (err) {
           statusEl.textContent = 'Connection error: ' + err.message;
           statusEl.className = 'p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300';
         } finally {
           btn.disabled = false;
-          btn.textContent = 'Submit Payment & Activate Pro';
+          renderSummary();
         }
       });
 
