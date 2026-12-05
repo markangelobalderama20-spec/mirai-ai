@@ -186,9 +186,11 @@ app.post('/api/chat/stream', async (req, res) => {
 
 // Direct GCash/Maya config & instant auto-approval endpoint
 app.get('/api/billing/config', (req, res) => {
+  const hasGateway = Boolean((process.env.MAYA_PUBLIC_KEY || process.env.PAYMONGO_SECRET_KEY || process.env.PRO_CHECKOUT_URL || '').trim());
   res.json({
-    gcash: process.env.DIRECT_GCASH_NUMBER || '0950-550-1035',
-    maya: process.env.DIRECT_MAYA_NUMBER || '0950-550-1035'
+    hasGateway,
+    gcash: (process.env.DIRECT_GCASH_NUMBER || '').trim(),
+    maya: (process.env.DIRECT_MAYA_NUMBER || '').trim()
   });
 });
 
@@ -218,14 +220,6 @@ app.post('/api/billing/direct-submit', (req, res) => {
     return res.status(409).json({ error: 'This reference number has already been used.' });
   }
 
-  const days = cycle === 'annual' ? 365 : 30;
-  const expiresAt = Date.now() + days * 24 * 60 * 60 * 1000;
-  if (!db.users[email]) db.users[email] = {};
-  db.users[email].paidPro = true;
-  db.users[email].plan = 'pro';
-  db.users[email].proExpiresAt = expiresAt;
-  db.users[email].grantedModels = ['mirai-reasoner', 'mirai-coder', 'mirai-strategist', 'mirai-ultra'];
-
   db.payments.unshift({
     email,
     method,
@@ -233,12 +227,44 @@ app.post('/api/billing/direct-submit', (req, res) => {
     cycle,
     amountPhp,
     referenceNo,
-    status: 'auto_approved',
+    status: 'pending',
     createdAt: Date.now()
   });
 
   writeDb(db);
-  res.json({ ok: true, plan: 'pro', proExpiresAt: expiresAt });
+  res.json({ ok: true, status: 'pending' });
+});
+
+// Admin confirm/reject payment -> confirmed buyers
+app.post('/api/admin/verify-payment', (req, res) => {
+  if (req.headers['x-admin-key'] !== ADMIN_KEY) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  const referenceNo = String(req.body.referenceNo || '').trim().toUpperCase();
+  const action = req.body.action === 'confirm' ? 'confirm' : 'reject';
+  const db = readDb();
+  if (!Array.isArray(db.payments)) db.payments = [];
+  const p = db.payments.find(x => x.referenceNo === referenceNo);
+  if (!p) return res.status(404).json({ error: 'Payment not found' });
+
+  if (!db.users[p.email]) db.users[p.email] = {};
+  if (action === 'confirm') {
+    const days = p.cycle === 'annual' ? 365 : 30;
+    p.status = 'confirmed';
+    p.confirmedAt = Date.now();
+    db.users[p.email].paidPro = true;
+    db.users[p.email].plan = 'pro';
+    db.users[p.email].proExpiresAt = Date.now() + days * 24 * 60 * 60 * 1000;
+    db.users[p.email].grantedModels = ['mirai-reasoner', 'mirai-coder', 'mirai-strategist', 'mirai-ultra'];
+  } else {
+    p.status = 'rejected';
+    db.users[p.email].paidPro = false;
+    db.users[p.email].plan = 'free';
+    db.users[p.email].proExpiresAt = null;
+    db.users[p.email].grantedModels = [];
+  }
+  writeDb(db);
+  res.json({ ok: true, payment: p });
 });
 
 // Paid upgrade checkout endpoint (supports MAYA_PUBLIC_KEY, PAYMONGO_SECRET_KEY, or PRO_CHECKOUT_URL)
