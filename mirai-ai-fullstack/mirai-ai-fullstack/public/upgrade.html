@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MIRAI AI — Configure Your Plan</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='50%25' stop-color='%238b5cf6'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M16 46V18h7l9 14 9-14h7v28h-6.5V29.5L32 43l-9.5-13.5V46H16z' fill='%23fff'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>body { font-family: 'Inter', system-ui, sans-serif; }</style>
+</head>
+<body class="bg-[#070b14] text-slate-100 min-h-screen antialiased">
+  <div class="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_top,_rgba(99,102,241,0.14),_transparent_55%)]"></div>
+
+  <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-8">
+    <!-- Top Nav -->
+    <header class="flex items-center justify-between mb-10">
+      <a href="/app" class="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white transition">
+        <span>←</span>
+        <span class="font-semibold">Back to MIRAI AI</span>
+      </a>
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white font-bold text-sm">M</div>
+    </header>
+
+    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mb-8">Configure your MIRAI Pro plan</h1>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Left Column: Tiers + Payment Method -->
+      <div class="lg:col-span-7 space-y-8">
+        <!-- 3 Usage / Plan Tiers -->
+        <div class="space-y-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-200">Pro plan</h2>
+            <p class="text-xs text-slate-400">Choose your usage level</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" data-tier="standard" class="tier-card text-left p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-500/10 transition">
+              <div class="text-lg font-bold">₱299</div>
+              <div class="text-xs text-slate-300 mt-0.5">Standard</div>
+            </button>
+            <button type="button" data-tier="plus" class="tier-card text-left p-4 rounded-2xl border border-slate-800 bg-[#111827] hover:border-slate-700 transition">
+              <div class="text-lg font-bold">₱599</div>
+              <div class="text-xs text-slate-400 mt-0.5">More usage</div>
+            </button>
+            <button type="button" data-tier="max" class="tier-card text-left p-4 rounded-2xl border border-slate-800 bg-[#111827] hover:border-slate-700 transition">
+              <div class="text-lg font-bold">₱1,499</div>
+              <div class="text-xs text-slate-400 mt-0.5">Max usage</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Payment Method -->
+        <div class="space-y-3">
+          <h2 class="text-sm font-semibold text-slate-200">Payment method</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" data-method="gcash" class="method-card p-3.5 rounded-xl border-2 border-indigo-500 bg-indigo-500/10 text-left transition">
+              <div class="text-sm font-semibold">GCash</div>
+              <div class="text-[11px] text-slate-400">Instant PH e-Wallet</div>
+            </button>
+            <button type="button" data-method="paymaya" class="method-card p-3.5 rounded-xl border border-slate-800 bg-[#111827] hover:border-slate-700 text-left transition">
+              <div class="text-sm font-semibold">Maya</div>
+              <div class="text-[11px] text-slate-400">e-Wallet &amp; QR</div>
+            </button>
+            <button type="button" data-method="card" class="method-card p-3.5 rounded-xl border border-slate-800 bg-[#111827] hover:border-slate-700 text-left transition">
+              <div class="text-sm font-semibold">Card</div>
+              <div class="text-[11px] text-slate-400">Visa / Mastercard</div>
+            </button>
+          </div>
+
+          <div class="pt-2">
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">Account Email (for receipt &amp; activation)</label>
+            <input id="billingEmail" type="email" placeholder="you@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-[#111827] border border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Order Summary Card -->
+      <div class="lg:col-span-5">
+        <div class="p-6 rounded-2xl bg-[#111827] border border-slate-800 shadow-2xl space-y-5">
+          <div>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400">PRO</span>
+            <h2 id="summaryTitle" class="text-xl font-bold mt-2">MIRAI Pro · Standard</h2>
+          </div>
+
+          <div class="space-y-2.5 text-xs text-slate-300">
+            <p class="font-semibold text-slate-400 uppercase tracking-wider text-[10px]">Top features</p>
+            <div class="flex items-center gap-2.5"><span class="text-emerald-400">✓</span><span>All 4 Pro Models: Reasoner, Coder, Strategist, Ultra</span></div>
+            <div class="flex items-center gap-2.5"><span class="text-emerald-400">✓</span><span id="summaryQuota">Unlimited daily messages</span></div>
+            <div class="flex items-center gap-2.5"><span class="text-emerald-400">✓</span><span>Multimodal image, PDF &amp; file analysis</span></div>
+            <div class="flex items-center gap-2.5"><span class="text-emerald-400">✓</span><span>Full Business &amp; AI Tools Suite access</span></div>
+          </div>
+
+          <div class="border-t border-slate-800 pt-4 space-y-2 text-xs">
+            <div class="flex justify-between text-slate-400">
+              <span>Monthly subscription (ex. VAT)</span>
+              <span id="summarySub">₱266.96</span>
+            </div>
+            <div class="flex justify-between text-slate-400">
+              <span>VAT (12%)</span>
+              <span id="summaryVat">₱32.04</span>
+            </div>
+            <div class="flex justify-between text-base font-bold text-white pt-2 border-t border-slate-800">
+              <span>Due today</span>
+              <span id="summaryTotal">₱299.00</span>
+            </div>
+          </div>
+
+          <div id="checkoutStatus" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 leading-relaxed"></div>
+
+          <button id="upgradeSubmitBtn" type="button" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-sm shadow-lg transition">
+            Upgrade to MIRAI Pro
+          </button>
+
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            Renews monthly until canceled. Cancel anytime in Settings. Payments are processed securely via PayMongo / Stripe once linked.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const TIERS = {
+        standard: { name: 'Standard', price: 299, quota: 'Unlimited daily messages (Standard speed)' },
+        plus: { name: 'More usage', price: 599, quota: 'Unlimited messages + Higher file limits' },
+        max: { name: 'Max usage', price: 1499, quota: 'Maximum priority & deep-context power' }
+      };
+
+      let selectedTier = 'standard';
+      let selectedMethod = 'gcash';
+
+      try {
+        const sess = JSON.parse(localStorage.getItem('mirai_session_v3') || 'null');
+        if (sess && sess.email) document.getElementById('billingEmail').value = sess.email;
+      } catch {}
+
+      function renderSummary() {
+        const t = TIERS[selectedTier];
+        const base = t.price / 1.12;
+        const vat = t.price - base;
+        document.getElementById('summaryTitle').textContent = `MIRAI Pro · ${t.name}`;
+        document.getElementById('summaryQuota').textContent = t.quota;
+        document.getElementById('summarySub').textContent = '₱' + base.toFixed(2);
+        document.getElementById('summaryVat').textContent = '₱' + vat.toFixed(2);
+        document.getElementById('summaryTotal').textContent = '₱' + t.price.toLocaleString('en-PH', { minimumFractionDigits: 2 });
+      }
+
+      document.querySelectorAll('.tier-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedTier = btn.dataset.tier;
+          document.querySelectorAll('.tier-card').forEach(b => {
+            b.className = b === btn
+              ? 'tier-card text-left p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-500/10 transition'
+              : 'tier-card text-left p-4 rounded-2xl border border-slate-800 bg-[#111827] hover:border-slate-700 transition';
+          });
+          renderSummary();
+        });
+      });
+
+      document.querySelectorAll('.method-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedMethod = btn.dataset.method;
+          document.querySelectorAll('.method-card').forEach(b => {
+            b.className = b === btn
+              ? 'method-card p-3.5 rounded-xl border-2 border-indigo-500 bg-indigo-500/10 text-left transition'
+              : 'method-card p-3.5 rounded-xl border border-slate-800 bg-[#111827] hover:border-slate-700 text-left transition';
+          });
+        });
+      });
+
+      document.getElementById('upgradeSubmitBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('upgradeSubmitBtn');
+        const statusEl = document.getElementById('checkoutStatus');
+        const email = document.getElementById('billingEmail').value.trim();
+        statusEl.classList.add('hidden');
+        btn.disabled = true;
+        btn.textContent = 'Connecting to checkout...';
+
+        try {
+          const res = await fetch('/api/billing/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tier: selectedTier, method: selectedMethod, email })
+          });
+          const data = await res.json();
+          if (data.checkoutUrl) {
+            window.location.href = data.checkoutUrl;
+            return;
+          }
+          statusEl.innerHTML = data.message || 'Payment gateway is not linked yet. Add <strong>PAYMONGO_SECRET_KEY</strong> or <strong>PRO_CHECKOUT_URL</strong> in Render Environment Variables.';
+          statusEl.classList.remove('hidden');
+        } catch (err) {
+          statusEl.textContent = 'Connection error: ' + err.message;
+          statusEl.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Upgrade to MIRAI Pro';
+        }
+      });
+
+      renderSummary();
+    })();
+  </script>
+</body>
+</html>
