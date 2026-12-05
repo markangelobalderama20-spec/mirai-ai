@@ -139,7 +139,20 @@
       <div id="threadList" class="flex-1 overflow-y-auto px-2 space-y-1"></div>
 
       <!-- Sidebar Footer Actions & User Profile -->
-      <div class="p-3 border-t border-slate-200 dark:border-slate-800/80 space-y-1.5">
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800/80 space-y-2">
+        <!-- Daily Usage Meter -->
+        <div class="px-2.5 py-2 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-medium text-slate-600 dark:text-slate-300">Daily Usage</span>
+            <span id="usageCountLabel" class="font-mono text-slate-500 dark:text-slate-400">0 / 20</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div id="usageProgressBar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <button id="sidebarUpgradeBtn" type="button" class="w-full mt-1 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-white text-[11px] font-semibold transition shadow-sm">
+            Upgrade to MIRAI Pro
+          </button>
+        </div>
         <button id="openPersonaBtn" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
           <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-500"></i>
           <span class="flex-1 text-left">AI Persona & Prompt</span>
@@ -492,35 +505,51 @@
     </div>
   </div>
 
-  <!-- Upgrade to MIRAI Pro Modal -->
+  <!-- Upgrade to MIRAI Pro Modal (Paid Plan) -->
   <div id="upgradeModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
     <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-white">PRO</span>
-          <h2 class="font-semibold text-base">Unlock MIRAI Pro Models</h2>
+          <h2 class="font-semibold text-base">Upgrade to MIRAI Pro</h2>
         </div>
         <button data-close-modal="upgradeModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
       <div class="p-5 space-y-4 text-xs">
-        <p class="text-slate-500 dark:text-slate-400 leading-relaxed">
-          Upgrade to <strong>MIRAI Pro</strong> to access all 4 specialized intelligence models: <strong>Reasoner</strong>, <strong>Coder</strong>, <strong>Strategist</strong>, and <strong>Ultra</strong>.
-        </p>
-        <div class="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 space-y-1.5">
-          <p class="font-semibold text-indigo-400">Free Plan (3 Models)</p>
-          <p class="text-slate-400">MIRAI 1.0 Mini · MIRAI 1.0 Lite · MIRAI 1.0 Study</p>
-          <p class="font-semibold text-amber-400 pt-1">Pro Plan (4 Specialized Models)</p>
-          <p class="text-slate-400">MIRAI Pro Reasoner · MIRAI Pro Coder · MIRAI Pro Strategist · MIRAI Pro Ultra</p>
+        <!-- Billing Cycle Switcher -->
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <button id="planMonthlyBtn" type="button" class="py-2 rounded-lg font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition">Monthly · ₱299</button>
+          <button id="planAnnualBtn" type="button" class="py-2 rounded-lg font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition">Annual · ₱2,499</button>
         </div>
+
+        <div class="p-4 rounded-xl bg-gradient-to-br from-amber-500/10 to-orange-500/10 border border-amber-500/25 space-y-2">
+          <div class="flex items-baseline justify-between">
+            <span class="text-sm font-bold text-slate-900 dark:text-white">MIRAI Pro</span>
+            <span id="proPriceDisplay" class="text-lg font-bold text-amber-500">₱299 <span class="text-[11px] font-normal text-slate-400">/ month</span></span>
+          </div>
+          <ul class="space-y-1.5 text-slate-600 dark:text-slate-300 pt-1">
+            <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i><span>Unlimited daily messages (vs 20/day Free)</span></li>
+            <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i><span>All 4 Pro Models: Reasoner, Coder, Strategist, Ultra</span></li>
+            <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i><span>Priority streaming & multimodal file analysis</span></li>
+          </ul>
+        </div>
+
         <div>
-          <label class="block font-medium text-slate-600 dark:text-slate-300 mb-1">Owner / Promo Code (try <code class="font-mono text-indigo-400">MIRAI-PRO</code>)</label>
-          <div class="flex gap-2">
-            <input id="proCodeInput" type="text" placeholder="Enter activation code..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono" />
-            <button id="activateProBtn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold">Unlock</button>
+          <label class="block font-medium text-slate-600 dark:text-slate-300 mb-1.5">Payment Method</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-pay-method="gcash" class="pay-method-btn py-2 px-2 rounded-xl border border-indigo-500 bg-indigo-500/10 text-indigo-500 font-semibold transition">GCash</button>
+            <button type="button" data-pay-method="maya" class="pay-method-btn py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 font-medium transition">Maya</button>
+            <button type="button" data-pay-method="card" class="pay-method-btn py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 font-medium transition">Card</button>
           </div>
         </div>
+
+        <div id="checkoutNoticeBox" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 leading-relaxed"></div>
+
+        <button id="proceedCheckoutBtn" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-white text-sm font-semibold shadow-md transition">
+          Continue to Payment
+        </button>
       </div>
     </div>
   </div>
@@ -660,10 +689,13 @@
         { id: 'mirai-ultra', name: 'MIRAI Pro Ultra', tier: 'pro', desc: 'Maximum depth & creative mastery', apiModel: 'gemini-3.5-flash-lite', temp: 0.85, promptBoost: 'Deliver comprehensive, deeply nuanced, executive-grade responses with rich insight.' }
       ];
 
+      const FREE_DAILY_LIMIT = 20;
+
       const DEFAULT_STATE = {
         theme: 'midnight',
         plan: 'free',
         selectedModelId: 'mirai-lite',
+        usage: { date: '', count: 0 },
         language: 'en',
         autoExport: false,
         draftText: '',
@@ -728,9 +760,15 @@
         activeModelLabel: document.getElementById('activeModelLabel'),
         activeModelTierBadge: document.getElementById('activeModelTierBadge'),
         modelDropdownMenu: document.getElementById('modelDropdownMenu'),
+        usageCountLabel: document.getElementById('usageCountLabel'),
+        usageProgressBar: document.getElementById('usageProgressBar'),
+        sidebarUpgradeBtn: document.getElementById('sidebarUpgradeBtn'),
         upgradeModal: document.getElementById('upgradeModal'),
-        proCodeInput: document.getElementById('proCodeInput'),
-        activateProBtn: document.getElementById('activateProBtn'),
+        planMonthlyBtn: document.getElementById('planMonthlyBtn'),
+        planAnnualBtn: document.getElementById('planAnnualBtn'),
+        proPriceDisplay: document.getElementById('proPriceDisplay'),
+        checkoutNoticeBox: document.getElementById('checkoutNoticeBox'),
+        proceedCheckoutBtn: document.getElementById('proceedCheckoutBtn'),
 
         newChatBtn: document.getElementById('newChatBtn'),
         clearAllChatsBtn: document.getElementById('clearAllChatsBtn'),
@@ -1226,17 +1264,85 @@
         }
       });
 
-      el.activateProBtn.addEventListener('click', () => {
-        const code = el.proCodeInput.value.trim().toUpperCase();
-        if (code === 'MIRAI-PRO') {
-          state.plan = 'pro';
-          saveState();
-          closeModal(el.upgradeModal);
-          updateHeaderAndMeta();
-          showToast('MIRAI Pro Unlocked! All 4 Pro models ready.');
-        } else {
-          showToast('Invalid code (try MIRAI-PRO)');
+      let selectedBillingCycle = 'monthly';
+      let selectedPayMethod = 'gcash';
+
+      function getTodayStr() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function syncUsageToday() {
+        const today = getTodayStr();
+        if (!state.usage || state.usage.date !== today) {
+          state.usage = { date: today, count: 0 };
         }
+      }
+
+      function updateUsageUI() {
+        syncUsageToday();
+        if (state.plan === 'pro') {
+          el.usageCountLabel.textContent = `${state.usage.count} / Unlimited`;
+          el.usageProgressBar.style.width = '100%';
+          el.usageProgressBar.className = 'h-full bg-amber-500 rounded-full transition-all duration-300';
+          el.sidebarUpgradeBtn.classList.add('hidden');
+        } else {
+          const pct = Math.min(100, Math.round((state.usage.count / FREE_DAILY_LIMIT) * 100));
+          el.usageCountLabel.textContent = `${state.usage.count} / ${FREE_DAILY_LIMIT}`;
+          el.usageProgressBar.style.width = `${pct}%`;
+          el.usageProgressBar.className = pct >= 90
+            ? 'h-full bg-rose-500 rounded-full transition-all duration-300'
+            : 'h-full bg-indigo-500 rounded-full transition-all duration-300';
+          el.sidebarUpgradeBtn.classList.remove('hidden');
+        }
+      }
+
+      el.sidebarUpgradeBtn.addEventListener('click', () => {
+        el.checkoutNoticeBox.classList.add('hidden');
+        openModal(el.upgradeModal);
+      });
+
+      el.planMonthlyBtn.addEventListener('click', () => {
+        selectedBillingCycle = 'monthly';
+        el.planMonthlyBtn.className = 'py-2 rounded-lg font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition';
+        el.planAnnualBtn.className = 'py-2 rounded-lg font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition';
+        el.proPriceDisplay.innerHTML = '₱299 <span class="text-[11px] font-normal text-slate-400">/ month</span>';
+      });
+
+      el.planAnnualBtn.addEventListener('click', () => {
+        selectedBillingCycle = 'annual';
+        el.planAnnualBtn.className = 'py-2 rounded-lg font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition';
+        el.planMonthlyBtn.className = 'py-2 rounded-lg font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition';
+        el.proPriceDisplay.innerHTML = '₱2,499 <span class="text-[11px] font-normal text-slate-400">/ year</span>';
+      });
+
+      document.querySelectorAll('.pay-method-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedPayMethod = btn.dataset.payMethod;
+          document.querySelectorAll('.pay-method-btn').forEach(b => {
+            const active = b === btn;
+            b.className = active
+              ? 'pay-method-btn py-2 px-2 rounded-xl border border-indigo-500 bg-indigo-500/10 text-indigo-500 font-semibold transition'
+              : 'pay-method-btn py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 font-medium transition';
+          });
+        });
+      });
+
+      el.proceedCheckoutBtn.addEventListener('click', async () => {
+        try {
+          const res = await fetch('/api/billing/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cycle: selectedBillingCycle, method: selectedPayMethod, email: currentUser?.email || '' })
+          });
+          const data = await res.json();
+          if (data.checkoutUrl) {
+            window.open(data.checkoutUrl, '_blank', 'noopener');
+            return;
+          }
+        } catch {}
+        const amount = selectedBillingCycle === 'annual' ? '₱2,499/year' : '₱299/month';
+        el.checkoutNoticeBox.innerHTML = `Payment gateway (${selectedPayMethod.toUpperCase()} · ${amount}) is not linked yet. Add <strong>PRO_CHECKOUT_URL</strong> (PayMongo/Stripe link) in Render Environment Variables to enable live checkout.`;
+        el.checkoutNoticeBox.classList.remove('hidden');
       });
 
       function updateHeaderAndMeta() {
@@ -1251,6 +1357,7 @@
           : 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-500';
         el.activePersonaHint.textContent = `${activeModel.name} · ${state.persona.presetLabel || 'Custom'}`;
         el.sidebarModeLabel.textContent = state.plan === 'pro' ? 'Pro Plan' : 'Free Plan';
+        updateUsageUI();
       }
 
       function renderThreadList() {
@@ -1785,6 +1892,16 @@
       function submitPrompt(text) {
         const clean = text.trim();
         if ((!clean && pendingAttachments.length === 0) || isGenerating) return;
+
+        syncUsageToday();
+        if (state.plan !== 'pro' && state.usage.count >= FREE_DAILY_LIMIT) {
+          el.checkoutNoticeBox.classList.add('hidden');
+          openModal(el.upgradeModal);
+          showToast('Daily free limit reached (20/20)');
+          return;
+        }
+        state.usage.count += 1;
+        updateUsageUI();
 
         const titleSeed = clean || pendingAttachments[0]?.name || 'New Chat';
         let thread = getActiveThread();
