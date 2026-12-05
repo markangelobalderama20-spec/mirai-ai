@@ -1715,6 +1715,74 @@
         return html;
       }
 
+      function renderMotionVideoFromImage(mime, base64, durationMs = 4500) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 960;
+            canvas.height = 540;
+            const ctx = canvas.getContext('2d');
+            if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+              reject(new Error('Browser video recording not supported.'));
+              return;
+            }
+            const stream = canvas.captureStream(30);
+            const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+              ? 'video/webm;codecs=vp9'
+              : 'video/webm';
+            const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 2500000 });
+            const chunks = [];
+            recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+            recorder.onstop = () => {
+              const blob = new Blob(chunks, { type: 'video/webm' });
+              const reader = new FileReader();
+              reader.onload = () => {
+                const b64 = String(reader.result || '').split(',')[1] || '';
+                resolve({ mime: 'video/webm', base64: b64 });
+              };
+              reader.onerror = reject;
+              reader.readAsDataURL(blob);
+            };
+            recorder.start();
+            const start = performance.now();
+            const particles = Array.from({ length: 18 }, (_, i) => ({
+              x: (i * 53) % canvas.width,
+              y: (i * 97) % canvas.height,
+              r: 1.5 + (i % 3),
+              sp: 0.4 + (i % 4) * 0.25
+            }));
+            function drawFrame(now) {
+              const t = Math.min(1, (now - start) / durationMs);
+              const scale = 1 + t * 0.14;
+              const panX = -t * 28;
+              const panY = -t * 14;
+              ctx.clearRect(0, 0, canvas.width, canvas.height);
+              ctx.save();
+              ctx.translate(canvas.width / 2 + panX, canvas.height / 2 + panY);
+              ctx.scale(scale, scale);
+              ctx.drawImage(img, -canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
+              ctx.restore();
+              ctx.fillStyle = 'rgba(255,255,255,0.35)';
+              particles.forEach(p => {
+                const py = (p.y - t * 60 * p.sp + canvas.height) % canvas.height;
+                ctx.beginPath();
+                ctx.arc(p.x, py, p.r, 0, Math.PI * 2);
+                ctx.fill();
+              });
+              if (t < 1) {
+                requestAnimationFrame(drawFrame);
+              } else {
+                recorder.stop();
+              }
+            }
+            requestAnimationFrame(drawFrame);
+          };
+          img.onerror = () => reject(new Error('Failed to load motion scene image.'));
+          img.src = `data:${mime};base64,${base64}`;
+        });
+      }
+
       let activeSpeakBtn = null;
       function toggleSpeakMessage(rawText, btn) {
         if (!('speechSynthesis' in window)) {
@@ -1826,8 +1894,8 @@
                 <video src="data:${escapeHtml(msg.generatedVideo.mime)};base64,${msg.generatedVideo.base64}" controls autoplay loop muted playsinline class="w-full h-auto"></video>
                 <div class="px-3 py-2 flex items-center justify-between text-[11px] bg-white/80 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800">
                   <span class="text-slate-500 dark:text-slate-400 font-medium">Generated Video · MIRAI AI</span>
-                  <a href="data:${escapeHtml(msg.generatedVideo.mime)};base64,${msg.generatedVideo.base64}" download="mirai-video-${Date.now()}.mp4" class="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
-                    <i data-lucide="download" class="w-3 h-3"></i> Download MP4
+                  <a href="data:${escapeHtml(msg.generatedVideo.mime)};base64,${msg.generatedVideo.base64}" download="mirai-video-${Date.now()}.${msg.generatedVideo.mime.includes('webm') ? 'webm' : 'mp4'}" class="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
+                    <i data-lucide="download" class="w-3 h-3"></i> Download Video
                   </a>
                 </div>
               </div>` : '';
@@ -2045,8 +2113,18 @@
             if (!vidRes.ok) {
               throw new Error(vidData?.error?.message || `HTTP ${vidRes.status}`);
             }
-            aiMsg.generatedVideo = { mime: vidData.mime || 'video/mp4', base64: vidData.videoBase64 };
-            aiMsg.content = vidData.text || 'Here is your generated video:';
+            if (vidData.videoBase64) {
+              aiMsg.generatedVideo = { mime: vidData.mime || 'video/mp4', base64: vidData.videoBase64 };
+              aiMsg.content = vidData.text || 'Here is your generated video:';
+            } else if (vidData.fallbackMotionImage) {
+              aiMsg.content = 'Rendering cinematic AI Motion Video...';
+              renderMessages();
+              const motionVid = await renderMotionVideoFromImage(vidData.fallbackMotionImage.mime, vidData.fallbackMotionImage.base64);
+              aiMsg.generatedVideo = motionVid;
+              aiMsg.content = vidData.text || 'Here is your generated AI Motion Video:';
+            } else {
+              throw new Error('No video returned.');
+            }
           } else if (wantsImage) {
             aiMsg.content = 'Generating image...';
             renderMessages();
