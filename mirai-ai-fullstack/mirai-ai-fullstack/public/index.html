@@ -144,7 +144,7 @@
         <div class="px-2.5 py-2 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-1.5">
           <div class="flex items-center justify-between text-[11px]">
             <span class="font-medium text-slate-600 dark:text-slate-300">Daily Usage</span>
-            <span id="usageCountLabel" class="font-mono text-slate-500 dark:text-slate-400">0 / 20</span>
+            <span id="usageCountLabel" class="font-mono text-slate-500 dark:text-slate-400">0 / 100</span>
           </div>
           <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
             <div id="usageProgressBar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
@@ -530,7 +530,7 @@
             <span id="proPriceDisplay" class="text-lg font-bold text-amber-500">₱299 <span class="text-[11px] font-normal text-slate-400">/ month</span></span>
           </div>
           <ul class="space-y-1.5 text-slate-600 dark:text-slate-300 pt-1">
-            <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i><span>Unlimited daily messages (vs 20/day Free)</span></li>
+            <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i><span>Unlimited daily messages (vs 100/day Free)</span></li>
             <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i><span>All 4 Pro Models: Reasoner, Coder, Strategist, Ultra</span></li>
             <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i><span>Priority streaming & multimodal file analysis</span></li>
           </ul>
@@ -689,7 +689,7 @@
         { id: 'mirai-ultra', name: 'MIRAI Pro Ultra', tier: 'pro', desc: 'Maximum depth & creative mastery', apiModel: 'gemini-3.5-flash-lite', temp: 0.85, promptBoost: 'Deliver comprehensive, deeply nuanced, executive-grade responses with rich insight.' }
       ];
 
-      const FREE_DAILY_LIMIT = 20;
+      const FREE_DAILY_LIMIT = 100;
 
       const DEFAULT_STATE = {
         theme: 'midnight',
@@ -1897,7 +1897,7 @@
         if (state.plan !== 'pro' && state.usage.count >= FREE_DAILY_LIMIT) {
           el.checkoutNoticeBox.classList.add('hidden');
           openModal(el.upgradeModal);
-          showToast('Daily free limit reached (20/20)');
+          showToast('Daily free limit reached (100/100)');
           return;
         }
         state.usage.count += 1;
