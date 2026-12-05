@@ -1547,9 +1547,7 @@
       });
 
       el.proceedCheckoutBtn.addEventListener('click', () => {
-        const amount = selectedBillingCycle === 'annual' ? '₱2,499/year' : '₱299/month';
-        el.checkoutNoticeBox.innerHTML = `Payment gateway (${selectedPayMethod.toUpperCase()} · ${amount}) is not linked yet. Add your <strong>PayMongo</strong> or <strong>Stripe</strong> Checkout URL in server settings to accept live payments.`;
-        el.checkoutNoticeBox.classList.remove('hidden');
+        window.location.href = '/upgrade';
       });
 
       function updateHeaderAndMeta() {
@@ -2380,7 +2378,7 @@
       });
 
       el.videoModeToggle.addEventListener('click', () => {
-        const hasVideoAccess = state.plan === 'pro' && (state.proTier === 'plus' || state.proTier === 'max');
+        const hasVideoAccess = (state.plan === 'pro' && (state.proTier === 'plus' || state.proTier === 'max')) || (Array.isArray(state.grantedModels) && state.grantedModels.includes('mirai-video'));
         if (!hasVideoAccess) {
           showToast('AI Video Generation requires More Usage (₱499) or Max plan!');
           openModal(el.upgradeModal);
