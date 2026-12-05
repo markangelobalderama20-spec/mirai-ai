@@ -1324,8 +1324,7 @@
       }
 
       el.sidebarUpgradeBtn.addEventListener('click', () => {
-        el.checkoutNoticeBox.classList.add('hidden');
-        openModal(el.upgradeModal);
+        window.location.href = '/upgrade';
       });
 
       el.planMonthlyBtn.addEventListener('click', () => {
