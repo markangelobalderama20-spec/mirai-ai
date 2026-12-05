@@ -14,21 +14,61 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const ADMIN_KEY = process.env.ADMIN_KEY || 'mirai-admin-2026';
 
-// Persistent file database (data/db.json)
+// Persistent database: Supabase Cloud (optional, permanent) + local data/db.json fallback
 const DATA_DIR = path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(DB_FILE)) fs.writeFileSync(DB_FILE, JSON.stringify({ users: {} }, null, 2));
 
-function readDb() {
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/$/, '');
+const SUPABASE_KEY = (process.env.SUPABASE_KEY || '').trim();
+let dbCache = (() => {
+  try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { return { users: {} }; }
+})();
+
+async function initDb() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return;
   try {
-    return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-  } catch {
-    return { users: {} };
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/mirai_store?id=eq.main&select=data`, {
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`
+      }
+    });
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows[0] && rows[0].data) {
+        dbCache = rows[0].data;
+        fs.writeFileSync(DB_FILE, JSON.stringify(dbCache, null, 2));
+        console.log('Loaded MIRAI database from Supabase Cloud.');
+      }
+    }
+  } catch (err) {
+    console.warn('Supabase initDb fallback to local db.json:', err.message);
   }
 }
+
+function syncDbToSupabase(db) {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return;
+  fetch(`${SUPABASE_URL}/rest/v1/mirai_store`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${SUPABASE_KEY}`,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates'
+    },
+    body: JSON.stringify({ id: 'main', data: db, updated_at: new Date().toISOString() })
+  }).catch(err => console.warn('Supabase sync error:', err.message));
+}
+
+function readDb() {
+  return dbCache || { users: {} };
+}
 function writeDb(db) {
-  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
+  dbCache = db;
+  try { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); } catch {}
+  syncDbToSupabase(db);
 }
 
 function normalizeUserPlan(u) {
@@ -321,7 +361,21 @@ app.post('/api/image/generate', async (req, res) => {
   }
 
   const childSafe = Boolean(req.body?.childSafe);
-  const refinedPrompt = await refineImagePromptWithGemini(rawPrompt, childSafe);
+  const ratioMap = {
+    '1:1': { w: 1024, h: 1024 },
+    '16:9': { w: 1280, h: 720 },
+    '9:16': { w: 720, h: 1280 }
+  };
+  const ratio = ratioMap[req.body?.aspectRatio] || ratioMap['1:1'];
+  const styleMap = {
+    realistic: 'Photorealistic, ultra-detailed photography, natural lighting',
+    anime: 'High-quality anime illustration style, vibrant cel shading',
+    '3d': '3D Pixar-style octane render, soft studio lighting, clean textures',
+    logo: 'Minimalist modern vector logo design, clean geometric shapes, centered on solid background'
+  };
+  const styleHint = styleMap[req.body?.style] || '';
+  const combinedInput = styleHint ? `${rawPrompt} (Style: ${styleHint})` : rawPrompt;
+  const refinedPrompt = await refineImagePromptWithGemini(combinedInput, childSafe);
   const finalPrompt = childSafe
     ? `${refinedPrompt}. Family-friendly, safe for all ages, clean illustration.`
     : refinedPrompt;
@@ -334,7 +388,7 @@ app.post('/api/image/generate', async (req, res) => {
       let pLastErr = '';
       for (const pm of pModels) {
         const mParam = pm ? `model=${encodeURIComponent(pm)}&` : '';
-        const pUrl = `https://gen.pollinations.ai/image/${encodeURIComponent(finalPrompt)}?${mParam}width=1024&height=1024&seed=${Math.floor(Math.random() * 1000000000)}&nologo=true`;
+        const pUrl = `https://gen.pollinations.ai/image/${encodeURIComponent(finalPrompt)}?${mParam}width=${ratio.w}&height=${ratio.h}&seed=${Math.floor(Math.random() * 1000000000)}&nologo=true`;
         const pRes = await fetch(pUrl, { headers: { Authorization: `Bearer ${pollinationsKey}` } });
         if (pRes.ok && (pRes.headers.get('content-type') || '').startsWith('image/')) {
           const buf = Buffer.from(await pRes.arrayBuffer());
@@ -409,7 +463,7 @@ app.post('/api/image/generate', async (req, res) => {
     }
 
     // 4. Zero-config Pollinations fallback attempt
-    const legacyRes = await fetch(`https://image.pollinations.ai/prompt/${encodeURIComponent(finalPrompt)}?width=1024&height=1024&nologo=true`);
+    const legacyRes = await fetch(`https://image.pollinations.ai/prompt/${encodeURIComponent(finalPrompt)}?width=${ratio.w}&height=${ratio.h}&nologo=true`);
     if (legacyRes.ok && (legacyRes.headers.get('content-type') || '').startsWith('image/')) {
       const buf = Buffer.from(await legacyRes.arrayBuffer());
       return res.json({
@@ -601,4 +655,6 @@ app.post('/api/billing/checkout', async (req, res) => {
   res.json({ checkoutUrl });
 });
 
-app.listen(PORT, () => console.log(`MIRAI AI running on http://localhost:${PORT}`));
+initDb().finally(() => {
+  app.listen(PORT, () => console.log(`MIRAI AI running on http://localhost:${PORT}`));
+});
