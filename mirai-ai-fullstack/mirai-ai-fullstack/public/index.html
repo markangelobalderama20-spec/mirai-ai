@@ -2274,11 +2274,27 @@
         });
         dropTarget.addEventListener('drop', async (e) => {
           e.preventDefault();
+          e.stopPropagation();
           el.chatForm.classList.remove('ring-2', 'ring-indigo-500');
           const files = Array.from(e.dataTransfer?.files || []);
           if (files.length > 0) {
             const count = await addAttachmentFiles(files);
             if (count > 0) showToast(`Attached ${count} dropped file(s).`);
+            return;
+          }
+          const droppedText = (e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text/plain') || '').trim();
+          const dataImgMatch = droppedText.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/s);
+          if (dataImgMatch) {
+            if (pendingAttachments.length >= 4) {
+              showToast('Maximum 4 attachments per message');
+              return;
+            }
+            const mime = dataImgMatch[1];
+            const b64 = dataImgMatch[2];
+            const ext = (mime.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, '');
+            pendingAttachments.push({ kind: 'image', name: `dropped-${Date.now()}.${ext}`, mime, base64: b64 });
+            renderAttachmentPreviews();
+            showToast('Image attached! Ready to send.');
           }
         });
       });
