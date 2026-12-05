@@ -1350,7 +1350,7 @@
         btn.addEventListener('click', () => {
           el.modelDropdownMenu.classList.add('hidden');
           if (locked) {
-            openModal(el.upgradeModal);
+            window.location.href = '/upgrade';
             return;
           }
           state.selectedModelId = m.id;
