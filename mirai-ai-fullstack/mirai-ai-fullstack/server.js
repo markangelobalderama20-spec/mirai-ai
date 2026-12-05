@@ -101,7 +101,8 @@ app.get('/api/admin/users', (req, res) => {
       threadCount: Array.isArray(u?.threads) ? u.threads.length : 0
     };
   });
-  res.json({ users });
+  const payments = Array.isArray(db.payments) ? db.payments : [];
+  res.json({ users, payments });
 });
 
 // Grant 3-day or 7-day free Pro access (no 30-day or lifetime) + free individual models
@@ -180,6 +181,64 @@ app.post('/api/chat/stream', async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: { message: err.message } });
   }
+});
+
+
+// Direct GCash/Maya config & instant auto-approval endpoint
+app.get('/api/billing/config', (req, res) => {
+  res.json({
+    gcash: process.env.DIRECT_GCASH_NUMBER || '0950-550-1035',
+    maya: process.env.DIRECT_MAYA_NUMBER || '0950-550-1035'
+  });
+});
+
+app.post('/api/billing/direct-submit', (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const referenceNo = String(req.body.referenceNo || '').trim().toUpperCase();
+  const cycle = req.body.cycle === 'annual' ? 'annual' : 'monthly';
+  const tier = ['standard', 'plus', 'max'].includes(req.body.tier) ? req.body.tier : 'standard';
+  const method = req.body.method === 'maya' ? 'maya' : 'gcash';
+
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ error: 'Valid account email is required.' });
+  }
+  if (!/^[A-Z0-9-]{8,32}$/.test(referenceNo)) {
+    return res.status(400).json({ error: 'Invalid reference number format.' });
+  }
+
+  const tierPrices = {
+    monthly: { standard: 299, plus: 599, max: 1499 },
+    annual: { standard: 2499, plus: 4999, max: 12499 }
+  };
+  const amountPhp = tierPrices[cycle][tier];
+
+  const db = readDb();
+  if (!Array.isArray(db.payments)) db.payments = [];
+  if (db.payments.some(p => p.referenceNo === referenceNo)) {
+    return res.status(409).json({ error: 'This reference number has already been used.' });
+  }
+
+  const days = cycle === 'annual' ? 365 : 30;
+  const expiresAt = Date.now() + days * 24 * 60 * 60 * 1000;
+  if (!db.users[email]) db.users[email] = {};
+  db.users[email].paidPro = true;
+  db.users[email].plan = 'pro';
+  db.users[email].proExpiresAt = expiresAt;
+  db.users[email].grantedModels = ['mirai-reasoner', 'mirai-coder', 'mirai-strategist', 'mirai-ultra'];
+
+  db.payments.unshift({
+    email,
+    method,
+    tier,
+    cycle,
+    amountPhp,
+    referenceNo,
+    status: 'auto_approved',
+    createdAt: Date.now()
+  });
+
+  writeDb(db);
+  res.json({ ok: true, plan: 'pro', proExpiresAt: expiresAt });
 });
 
 // Paid upgrade checkout endpoint (supports MAYA_PUBLIC_KEY, PAYMONGO_SECRET_KEY, or PRO_CHECKOUT_URL)
