@@ -31,6 +31,18 @@ function writeDb(db) {
   fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
 }
 
+function normalizeUserPlan(u) {
+  if (!u) return { isPro: false, proExpiresAt: null, grantedModels: [] };
+  const now = Date.now();
+  const hasActiveTrial = typeof u.proExpiresAt === 'number' && u.proExpiresAt > now;
+  const grantedModels = Array.isArray(u.grantedModels) ? u.grantedModels : [];
+  return {
+    isPro: hasActiveTrial,
+    proExpiresAt: hasActiveTrial ? u.proExpiresAt : null,
+    grantedModels: hasActiveTrial || grantedModels.length > 0 ? grantedModels : []
+  };
+}
+
 // Clean page routes
 app.get('/landing', (req, res) => res.sendFile(path.join(__dirname, 'public', 'landing.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
@@ -41,7 +53,14 @@ app.get('/api/user/data', (req, res) => {
   const email = String(req.query.email || '').trim().toLowerCase();
   if (!email) return res.status(400).json({ error: 'Email required' });
   const db = readDb();
-  res.json(db.users[email] || null);
+  const u = db.users[email] || null;
+  if (!u) return res.json(null);
+  const norm = normalizeUserPlan(u);
+  u.paidPro = norm.isPro;
+  u.plan = norm.isPro ? 'pro' : 'free';
+  u.proExpiresAt = norm.proExpiresAt;
+  u.grantedModels = norm.grantedModels;
+  res.json(u);
 });
 
 app.post('/api/user/data', (req, res) => {
@@ -50,11 +69,12 @@ app.post('/api/user/data', (req, res) => {
   const db = readDb();
   const existing = db.users[email] || {};
   const incoming = req.body.data || {};
-  // Preserve server-granted paidPro flag
-  if (existing.paidPro === true) {
-    incoming.paidPro = true;
-    incoming.plan = 'pro';
-  }
+  const norm = normalizeUserPlan(existing);
+  // Server-controlled trial & granted models
+  incoming.paidPro = norm.isPro;
+  incoming.plan = norm.isPro ? 'pro' : 'free';
+  incoming.proExpiresAt = norm.proExpiresAt;
+  incoming.grantedModels = norm.grantedModels;
   db.users[email] = incoming;
   writeDb(db);
   res.json({ ok: true });
@@ -67,27 +87,49 @@ app.get('/api/admin/users', (req, res) => {
   }
   const db = readDb();
   const today = new Date().toISOString().slice(0, 10);
-  const users = Object.entries(db.users || {}).map(([email, u]) => ({
-    email,
-    plan: u?.paidPro === true ? 'pro' : 'free',
-    todayUsage: u?.usage?.date === today ? (u.usage.count || 0) : 0,
-    threadCount: Array.isArray(u?.threads) ? u.threads.length : 0
-  }));
+  const users = Object.entries(db.users || {}).map(([email, u]) => {
+    const norm = normalizeUserPlan(u);
+    return {
+      email,
+      plan: norm.isPro ? 'pro' : 'free',
+      proExpiresAt: norm.proExpiresAt,
+      grantedModels: norm.grantedModels,
+      todayUsage: u?.usage?.date === today ? (u.usage.count || 0) : 0,
+      threadCount: Array.isArray(u?.threads) ? u.threads.length : 0
+    };
+  });
   res.json({ users });
 });
 
-app.post('/api/admin/set-plan', (req, res) => {
+// Grant 3-day or 7-day free Pro access (no 30-day or lifetime) + free individual models
+app.post('/api/admin/grant-access', (req, res) => {
   if (req.headers['x-admin-key'] !== ADMIN_KEY) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   const email = String(req.body.email || '').trim().toLowerCase();
-  const plan = req.body.plan === 'pro' ? 'pro' : 'free';
+  if (!email) return res.status(400).json({ error: 'Email required' });
+
+  const allowedDays = [0, 3, 7];
+  const days = allowedDays.includes(Number(req.body.days)) ? Number(req.body.days) : 0;
+  const grantedModels = Array.isArray(req.body.grantedModels) ? req.body.grantedModels : [];
+
   const db = readDb();
   if (!db.users[email]) db.users[email] = {};
-  db.users[email].paidPro = plan === 'pro';
-  db.users[email].plan = plan;
+
+  if (days > 0) {
+    const expiresAt = Date.now() + days * 24 * 60 * 60 * 1000;
+    db.users[email].paidPro = true;
+    db.users[email].plan = 'pro';
+    db.users[email].proExpiresAt = expiresAt;
+  } else if (req.body.revokeTrial) {
+    db.users[email].paidPro = false;
+    db.users[email].plan = 'free';
+    db.users[email].proExpiresAt = null;
+  }
+
+  db.users[email].grantedModels = grantedModels;
   writeDb(db);
-  res.json({ ok: true, email, plan });
+  res.json({ ok: true, email, days, proExpiresAt: db.users[email].proExpiresAt, grantedModels });
 });
 
 // Server-side SSE streaming Gemini proxy (API key stays 100% hidden in .env)
