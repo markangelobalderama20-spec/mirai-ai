@@ -104,10 +104,7 @@
 
           <div class="space-y-2.5 text-xs text-slate-300">
             <p class="font-semibold text-slate-400 uppercase tracking-wider text-[10px]">Top features</p>
-            <div class="flex items-center gap-2.5"><span class="text-emerald-400">✓</span><span>All 4 Pro Models: Reasoner, Coder, Strategist, Ultra</span></div>
-            <div class="flex items-center gap-2.5"><span class="text-emerald-400">✓</span><span id="summaryQuota">Unlimited daily messages</span></div>
-            <div class="flex items-center gap-2.5"><span class="text-emerald-400">✓</span><span>Multimodal image, PDF &amp; file analysis</span></div>
-            <div class="flex items-center gap-2.5"><span class="text-emerald-400">✓</span><span>Full Business &amp; AI Tools Suite access</span></div>
+            <div id="summaryFeaturesList" class="space-y-2"></div>
           </div>
 
           <div class="border-t border-slate-800 pt-4 space-y-2 text-xs">
@@ -142,9 +139,42 @@
   <script>
     (function () {
       const TIERS = {
-        standard: { name: 'Standard', monthly: 299, annual: 2499, quota: 'Unlimited daily messages (Standard speed)' },
-        plus: { name: 'More usage', monthly: 599, annual: 4999, quota: 'Unlimited messages + Higher file limits' },
-        max: { name: 'Max usage', monthly: 1499, annual: 12499, quota: 'Maximum priority & deep-context power' }
+        standard: {
+          name: 'Standard',
+          monthly: 299,
+          annual: 2499,
+          features: [
+            'All 4 Pro Models: Reasoner, Coder, Strategist, Ultra',
+            '100 GB Cloud Workspace & File History Storage',
+            'Unlimited daily chat messages (Standard speed)',
+            'Up to 25 AI Image Generations/day (1:1, 16:9, 9:16)',
+            'Multimodal PDF/file analysis & Full Business Tools'
+          ]
+        },
+        plus: {
+          name: 'More usage',
+          monthly: 599,
+          annual: 4999,
+          features: [
+            'Everything in Standard + 5x Priority Speed & Burst',
+            '500 GB Cloud Workspace & File History Storage',
+            'Up to 100 AI Image Generations/day (All Styles)',
+            'Faster multi-file PDF & large document analysis',
+            'Early access to upcoming MIRAI 2.0 & Optus models'
+          ]
+        },
+        max: {
+          name: 'Max usage',
+          monthly: 1499,
+          annual: 12499,
+          features: [
+            'Everything in More usage + 20x Heavy Team Quota',
+            '2 TB Cloud Workspace & File History Storage',
+            'Unlimited AI Image Generations (Priority Queue)',
+            'Maximum context memory & longest document depth',
+            'VIP Priority Support & all future Pro models included'
+          ]
+        }
       };
 
       let billingCycle = 'monthly';
@@ -176,7 +206,9 @@
         const fmtPrice = '₱' + price.toLocaleString('en-PH', { minimumFractionDigits: 2 });
 
         document.getElementById('summaryTitle').textContent = `MIRAI Pro · ${t.name} (${billingCycle === 'annual' ? 'Annual' : 'Monthly'})`;
-        document.getElementById('summaryQuota').textContent = t.quota;
+        document.getElementById('summaryFeaturesList').innerHTML = t.features
+          .map(f => `<div class="flex items-start gap-2.5"><span class="text-emerald-400">✓</span><span>${f}</span></div>`)
+          .join('');
         document.getElementById('summaryCycleLabel').textContent = `${billingCycle === 'annual' ? 'Annual' : 'Monthly'} subscription (ex. VAT)`;
         document.getElementById('summarySub').textContent = '₱' + base.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         document.getElementById('summaryVat').textContent = '₱' + vat.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
