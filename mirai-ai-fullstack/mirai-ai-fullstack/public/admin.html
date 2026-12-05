@@ -15,7 +15,7 @@
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center font-bold text-white">M</div>
         <div>
           <h1 class="text-lg font-bold">MIRAI Admin Dashboard</h1>
-          <p class="text-xs text-slate-400">Manage users, daily usage, and free granted Pro models</p>
+          <p class="text-xs text-slate-400">Manage users, confirmed buyers, and payment verifications</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -23,7 +23,6 @@
       </div>
     </header>
 
-    <!-- Admin Login Gate -->
     <div id="adminGate" class="max-w-sm mx-auto mt-12 p-6 rounded-2xl bg-[#111827] border border-slate-800 space-y-4">
       <h2 class="font-semibold text-base">Admin Access</h2>
       <p class="text-xs text-slate-400">Enter your private Admin Key to unlock user management.</p>
@@ -32,34 +31,59 @@
       <p id="adminErr" class="text-xs text-rose-400 hidden"></p>
     </div>
 
-    <!-- Dashboard Content -->
     <div id="adminPanel" class="hidden space-y-6">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div class="p-4 rounded-2xl bg-[#111827] border border-slate-800">
-          <p class="text-xs text-slate-400">Total Registered Users</p>
+          <p class="text-xs text-slate-400">Registered Users</p>
           <p id="statTotalUsers" class="text-2xl font-bold mt-1">0</p>
         </div>
         <div class="p-4 rounded-2xl bg-[#111827] border border-slate-800">
-          <p class="text-xs text-slate-400">Users with Gifted Models</p>
-          <p id="statProUsers" class="text-2xl font-bold text-amber-400 mt-1">0</p>
+          <p class="text-xs text-slate-400">Confirmed Buyers</p>
+          <p id="statConfirmedBuyers" class="text-2xl font-bold text-emerald-400 mt-1">0</p>
         </div>
         <div class="p-4 rounded-2xl bg-[#111827] border border-slate-800">
-          <p class="text-xs text-slate-400">Total Messages Today</p>
-          <p id="statTodayMsgs" class="text-2xl font-bold text-emerald-400 mt-1">0</p>
+          <p class="text-xs text-slate-400">Pending Payments</p>
+          <p id="statPendingPayments" class="text-2xl font-bold text-amber-400 mt-1">0</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#111827] border border-slate-800">
+          <p class="text-xs text-slate-400">Messages Today</p>
+          <p id="statTodayMsgs" class="text-2xl font-bold text-indigo-400 mt-1">0</p>
         </div>
       </div>
 
+      <!-- Confirmed Buyers & Payment Verifications -->
       <div class="rounded-2xl bg-[#111827] border border-slate-800 overflow-hidden">
         <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
-          <h3 class="font-semibold text-sm">Users &amp; Free Granted Models</h3>
+          <h3 class="font-semibold text-sm">Confirmed Buyers &amp; Payment Receipts</h3>
           <button id="refreshUsersBtn" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Refresh</button>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs">
             <thead class="bg-slate-900/60 text-slate-400 uppercase text-[11px]">
               <tr>
-                <th class="px-4 py-3">User Email</th>
+                <th class="px-4 py-3">Buyer Email</th>
+                <th class="px-4 py-3">Plan &amp; Amount</th>
+                <th class="px-4 py-3">Reference No.</th>
                 <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="paymentsTableBody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Users & Free Granted Models -->
+      <div class="rounded-2xl bg-[#111827] border border-slate-800 overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-800">
+          <h3 class="font-semibold text-sm">All Users &amp; Free Granted Models</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-900/60 text-slate-400 uppercase text-[11px]">
+              <tr>
+                <th class="px-4 py-3">User Email</th>
+                <th class="px-4 py-3">Plan</th>
                 <th class="px-4 py-3">Free Granted Models</th>
                 <th class="px-4 py-3">Usage</th>
                 <th class="px-4 py-3 text-right">Action</th>
@@ -91,7 +115,16 @@
         await fetch('/api/admin/grant-access', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
-          body: JSON.stringify({ email, days: 0, grantedModels, revokeTrial: true })
+          body: JSON.stringify({ email, days: 0, grantedModels, revokeTrial: false })
+        });
+        loadUsers();
+      }
+
+      async function verifyPayment(referenceNo, action) {
+        await fetch('/api/admin/verify-payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+          body: JSON.stringify({ referenceNo, action })
         });
         loadUsers();
       }
@@ -109,10 +142,46 @@
         panel.classList.remove('hidden');
 
         const users = data.users || [];
+        const payments = data.payments || [];
+        const confirmed = payments.filter(p => p.status === 'confirmed');
+        const pending = payments.filter(p => p.status === 'pending');
+
         document.getElementById('statTotalUsers').textContent = users.length;
-        document.getElementById('statProUsers').textContent = users.filter(u => Array.isArray(u.grantedModels) && u.grantedModels.length > 0).length;
+        document.getElementById('statConfirmedBuyers').textContent = confirmed.length;
+        document.getElementById('statPendingPayments').textContent = pending.length;
         document.getElementById('statTodayMsgs').textContent = users.reduce((sum, u) => sum + (u.todayUsage || 0), 0);
 
+        // Render Payments / Confirmed Buyers
+        const pBody = document.getElementById('paymentsTableBody');
+        pBody.innerHTML = '';
+        if (payments.length === 0) {
+          pBody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">No payments submitted yet.</td></tr>';
+        } else {
+          payments.forEach(p => {
+            const tr = document.createElement('tr');
+            const badge = p.status === 'confirmed'
+              ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400">CONFIRMED BUYER</span>'
+              : (p.status === 'rejected'
+                ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-400">REJECTED</span>'
+                : '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400">PENDING</span>');
+            tr.innerHTML = `
+              <td class="px-4 py-3 font-medium text-slate-200">${p.email}</td>
+              <td class="px-4 py-3">MIRAI Pro (${p.tier} · ${p.cycle}) · <strong>₱${Number(p.amountPhp).toLocaleString()}</strong></td>
+              <td class="px-4 py-3 font-mono text-indigo-300">${p.referenceNo}</td>
+              <td class="px-4 py-3">${badge}</td>
+              <td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                ${p.status === 'pending' ? '<button type="button" class="confirm-pay px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold">Confirm Payment</button><button type="button" class="reject-pay px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 font-medium">Reject</button>' : (p.status === 'confirmed' ? '<button type="button" class="reject-pay px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 font-medium">Revoke</button>' : '—')}
+              </td>
+            `;
+            const cBtn = tr.querySelector('.confirm-pay');
+            const rBtn = tr.querySelector('.reject-pay');
+            if (cBtn) cBtn.addEventListener('click', () => verifyPayment(p.referenceNo, 'confirm'));
+            if (rBtn) rBtn.addEventListener('click', () => verifyPayment(p.referenceNo, 'reject'));
+            pBody.appendChild(tr);
+          });
+        }
+
+        // Render Users
         const tbody = document.getElementById('usersTableBody');
         tbody.innerHTML = '';
         if (users.length === 0) {
@@ -122,7 +191,6 @@
         users.forEach(u => {
           const tr = document.createElement('tr');
           const granted = Array.isArray(u.grantedModels) ? u.grantedModels : [];
-
           const modelCheckboxes = PRO_MODELS.map(m => `
             <label class="inline-flex items-center gap-1 mr-2.5 cursor-pointer text-[11px] text-slate-300">
               <input type="checkbox" class="grant-model-cb accent-indigo-500" value="${m.id}" ${granted.includes(m.id) ? 'checked' : ''} />
@@ -133,8 +201,8 @@
           tr.innerHTML = `
             <td class="px-4 py-3 font-medium text-slate-200">${u.email}</td>
             <td class="px-4 py-3">
-              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${granted.length > 0 ? 'bg-indigo-500/20 text-indigo-300' : 'bg-emerald-500/15 text-emerald-400'}">
-                ${granted.length > 0 ? 'FREE + GIFTED' : 'FREE'}
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${u.plan === 'pro' ? 'bg-amber-500/20 text-amber-400' : (granted.length > 0 ? 'bg-indigo-500/20 text-indigo-300' : 'bg-emerald-500/15 text-emerald-400')}">
+                ${u.plan === 'pro' ? 'PRO' : (granted.length > 0 ? 'FREE + GIFTED' : 'FREE')}
               </span>
             </td>
             <td class="px-4 py-3">${modelCheckboxes}</td>
@@ -145,15 +213,9 @@
           `;
 
           const getCheckedModels = () => Array.from(tr.querySelectorAll('.grant-model-cb:checked')).map(cb => cb.value);
-
-          tr.querySelectorAll('.grant-model-cb').forEach(cb => {
-            cb.addEventListener('change', () => updateAccess(u.email, getCheckedModels()));
-          });
+          tr.querySelectorAll('.grant-model-cb').forEach(cb => cb.addEventListener('change', () => updateAccess(u.email, getCheckedModels())));
           const rev = tr.querySelector('.revoke-btn');
-          if (rev) {
-            rev.addEventListener('click', () => updateAccess(u.email, []));
-          }
-
+          if (rev) rev.addEventListener('click', () => updateAccess(u.email, []));
           tbody.appendChild(tr);
         });
       }
