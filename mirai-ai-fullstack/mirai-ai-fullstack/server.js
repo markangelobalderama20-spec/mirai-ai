@@ -104,7 +104,7 @@ app.get('/api/admin/users', (req, res) => {
   res.json({ users });
 });
 
-// Grant 3-day or 7-day free Pro access (no 30-day or lifetime) + free individual models
+// Grant free individual models
 app.post('/api/admin/grant-access', (req, res) => {
   if (req.headers['x-admin-key'] !== ADMIN_KEY) {
     return res.status(401).json({ error: 'Unauthorized' });
@@ -135,22 +135,35 @@ app.post('/api/admin/grant-access', (req, res) => {
   res.json({ ok: true, email, days, proExpiresAt: db.users[email].proExpiresAt, grantedModels });
 });
 
-// Server-side SSE streaming Gemini proxy (API key stays 100% hidden in .env)
+// Server-side SSE streaming Gemini proxy with auto-retry & fallback on high demand (503/429)
 app.post('/api/chat/stream', async (req, res) => {
   if (!GEMINI_API_KEY) {
     return res.status(500).json({ error: { message: 'Server GEMINI_API_KEY is not configured.' } });
   }
-  try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(GEMINI_API_KEY)}`;
-    const upstream = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(req.body)
-    });
 
-    if (!upstream.ok) {
-      const errText = await upstream.text();
-      return res.status(upstream.status).send(errText);
+  const candidates = [GEMINI_MODEL, 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  const payload = JSON.stringify(req.body);
+  let upstream = null;
+  let lastErrText = '';
+
+  try {
+    for (const modelName of candidates) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(GEMINI_API_KEY)}`;
+      upstream = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload
+      });
+      if (upstream.ok) break;
+      lastErrText = await upstream.text();
+      if (upstream.status !== 503 && upstream.status !== 429 && upstream.status !== 404) {
+        return res.status(upstream.status).send(lastErrText);
+      }
+      await new Promise(r => setTimeout(r, 800));
+    }
+
+    if (!upstream || !upstream.ok) {
+      return res.status(upstream ? upstream.status : 503).send(lastErrText || JSON.stringify({ error: { message: 'All models are currently busy. Please try again in a moment.' } }));
     }
 
     res.setHeader('Content-Type', 'text/event-stream');
