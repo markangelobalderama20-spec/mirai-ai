@@ -175,6 +175,10 @@
           <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-500"></i>
           <span class="flex-1 text-left">AI Persona & Prompt</span>
         </button>
+        <button id="openGuidelinesBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
+          <span class="flex-1 text-left">Safety &amp; Guidelines</span>
+        </button>
         <button id="openSettingsBtn" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
           <i data-lucide="key-round" class="w-4 h-4 text-emerald-500"></i>
           <span id="settingsBtnLabel" class="flex-1 text-left">Settings</span>
@@ -211,6 +215,7 @@
             <button id="modelSelectorBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700 transition shrink-0">
               <span id="activeModelLabel">MIRAI 1.0 Lite</span>
               <span id="activeModelTierBadge" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-500">FREE</span>
+              <span id="childSafeBadge" class="hidden px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-400">SAFE</span>
               <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-70"></i>
             </button>
             <div id="modelDropdownMenu" class="hidden absolute left-0 top-11 w-72 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-2xl p-2 z-50 space-y-1"></div>
@@ -511,6 +516,17 @@
 
         <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
           <div>
+            <p class="text-sm font-medium">Child-Safe Mode</p>
+            <p class="text-xs text-slate-400">Kid-friendly filter &amp; safe study-focused answers</p>
+          </div>
+          <label class="inline-flex items-center cursor-pointer">
+            <input id="childSafeToggle" type="checkbox" class="sr-only peer" />
+            <div class="w-10 h-5 bg-slate-300 dark:bg-slate-700 peer-checked:bg-emerald-500 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:bg-white after:rounded-full after:transition-all peer-checked:after:translate-x-5"></div>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+          <div>
             <p class="text-sm font-medium">Developer Mode</p>
             <p class="text-xs text-slate-400">Show model, latency &amp; debug stats on replies</p>
           </div>
@@ -637,6 +653,33 @@
         <button id="proceedCheckoutBtn" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-white text-sm font-semibold shadow-md transition">
           Continue to Payment
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Safety & Community Guidelines Modal -->
+  <div id="guidelinesModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
+          <h2 class="font-semibold text-base">Safety &amp; Child-Friendly Guidelines</h2>
+        </div>
+        <button data-close-modal="guidelinesModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-h-[70vh] overflow-y-auto">
+        <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+          <p class="font-semibold text-emerald-500 mb-1">Child-Safe Mode (Recommended for Kids &amp; Students)</p>
+          <p>Turn on <strong>Child-Safe Mode</strong> in Settings to enforce strict safety filters, block adult/violent content, and keep answers encouraging and easy to understand.</p>
+        </div>
+        <p><strong>1. Respectful &amp; Safe Use:</strong> Do not use MIRAI AI for harassment, hate speech, dangerous instructions, or harmful content.</p>
+        <p><strong>2. Learning Support:</strong> Students can ask for step-by-step explanations, math help, and summaries—always verify important school or medical facts with a trusted adult or teacher.</p>
+        <p><strong>3. Privacy First:</strong> Avoid sharing sensitive personal info (home address, passwords, or IDs) in public chats. You can clear or export your history anytime.</p>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+        <button data-close-modal="guidelinesModal" class="px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Got it</button>
       </div>
     </div>
   </div>
@@ -787,6 +830,7 @@
         answerType: 'balanced',
         avatar: 'auto',
         location: '',
+        childSafe: true,
         devMode: false,
         autoExport: false,
         draftText: '',
@@ -893,6 +937,10 @@
         answerTypeSelect: document.getElementById('answerTypeSelect'),
         avatarSelect: document.getElementById('avatarSelect'),
         locationInput: document.getElementById('locationInput'),
+        childSafeBadge: document.getElementById('childSafeBadge'),
+        childSafeToggle: document.getElementById('childSafeToggle'),
+        openGuidelinesBtn: document.getElementById('openGuidelinesBtn'),
+        guidelinesModal: document.getElementById('guidelinesModal'),
         devModeToggle: document.getElementById('devModeToggle'),
         openShortcutsBtn: document.getElementById('openShortcutsBtn'),
         shortcutsModal: document.getElementById('shortcutsModal'),
@@ -1470,6 +1518,7 @@
           : 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-500';
         el.activePersonaHint.textContent = `${activeModel.name} · ${state.persona.presetLabel || 'Custom'}`;
         el.sidebarModeLabel.textContent = state.plan === 'pro' ? 'Pro Plan' : 'Free Plan';
+        if (el.childSafeBadge) el.childSafeBadge.classList.toggle('hidden', !state.childSafe);
         updateUsageUI();
       }
 
@@ -1762,10 +1811,11 @@
         };
         const ansNote = ansMap[state.answerType] ? `\nAnswer Style: ${ansMap[state.answerType]}` : '';
         const locNote = state.location ? `\nUser Location: ${state.location}` : '';
+        const safeNote = state.childSafe ? '\nChild-Safe Mode ON: Keep all responses strictly age-appropriate, friendly, educational, and free of adult, violent, or harmful content.' : '';
         const mems = Array.isArray(state.memories) && state.memories.length > 0
           ? '\n\nUser Saved Memory:\n' + state.memories.map(m => `- ${m}`).join('\n')
           : '';
-        return `${base}${boost}${ansNote}${locNote}${mems}\n\nAlways respond in ${getSelectedLanguageObj().name}.`;
+        return `${base}${boost}${ansNote}${locNote}${safeNote}${mems}\n\nAlways respond in ${getSelectedLanguageObj().name}.`;
       }
 
       function buildGeminiContents(messages) {
@@ -1860,6 +1910,14 @@
         };
         if (webSearchEnabled) {
           body.tools = [{ google_search: {} }];
+        }
+        if (state.childSafe) {
+          body.safetySettings = [
+            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_LOW_AND_ABOVE' },
+            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_LOW_AND_ABOVE' },
+            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
+            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_LOW_AND_ABOVE' }
+          ];
         }
 
         const res = await fetch(url, {
@@ -2161,6 +2219,7 @@
         el.answerTypeSelect.value = state.answerType || 'balanced';
         el.avatarSelect.value = state.avatar || 'auto';
         el.locationInput.value = state.location || '';
+        el.childSafeToggle.checked = state.childSafe !== false;
         el.devModeToggle.checked = Boolean(state.devMode);
         el.themeSelect.value = (state.theme === 'dark' ? 'midnight' : (state.theme === 'light' ? 'daylight' : (state.theme || 'midnight')));
         el.autoExportToggle.checked = Boolean(state.autoExport);
@@ -2169,6 +2228,7 @@
       }
 
       el.openShortcutsBtn.addEventListener('click', () => openModal(el.shortcutsModal));
+      el.openGuidelinesBtn.addEventListener('click', () => openModal(el.guidelinesModal));
 
       el.importMemoryBtn.addEventListener('click', () => el.importMemoryFile.click());
       el.importMemoryFile.addEventListener('change', async () => {
@@ -2226,6 +2286,7 @@
         state.answerType = el.answerTypeSelect.value || 'balanced';
         state.avatar = el.avatarSelect.value || 'auto';
         state.location = el.locationInput.value.trim();
+        state.childSafe = Boolean(el.childSafeToggle.checked);
         state.devMode = Boolean(el.devModeToggle.checked);
         state.theme = el.themeSelect.value || 'midnight';
         state.autoExport = Boolean(el.autoExportToggle.checked);
