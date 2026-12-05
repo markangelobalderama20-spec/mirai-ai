@@ -1039,10 +1039,28 @@
         el.authModal.classList.remove('flex');
       }
 
+      function syncFromServer(email) {
+        if (!email) return;
+        fetch('/api/user/data?email=' + encodeURIComponent(email))
+          .then(r => r.ok ? r.json() : null)
+          .then(remote => {
+            if (!remote) return;
+            const active = typeof remote.proExpiresAt === 'number' && remote.proExpiresAt > Date.now();
+            state.proExpiresAt = active ? remote.proExpiresAt : null;
+            state.paidPro = active;
+            state.plan = active ? 'pro' : 'free';
+            state.grantedModels = Array.isArray(remote.grantedModels) ? remote.grantedModels : [];
+            writeJSON(USER_DATA_PREFIX + email, state);
+            updateHeaderAndMeta();
+          })
+          .catch(() => {});
+      }
+
       function enterWorkspace(user) {
         currentUser = user;
         writeJSON(SESSION_KEY, user);
         state = loadUserState(user.email);
+        syncFromServer(user.email);
         syncAuthUI();
         closeAuthModal();
         applyTheme();
