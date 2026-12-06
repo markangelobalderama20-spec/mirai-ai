@@ -317,7 +317,7 @@ app.post('/api/chat/stream', async (req, res) => {
             const txt = (c.parts || []).map(p => p.text || '').filter(Boolean).join('\n');
             if (txt) pMsgs.push({ role: c.role === 'model' ? 'assistant' : 'user', content: txt });
           });
-          for (const pm of ['openai/gpt-5.4-nano', 'google/gemma-4-31b-it:turbo', 'openai']) {
+          for (const pm of ['openai/gpt-5.4-nano', 'google/gemini-2.5-flash-lite', 'mistralai/mistral-small-4', 'amazon/nova-micro-v1', 'google/gemma-4-31b-it:turbo', 'openai']) {
             const pRes = await fetch('https://gen.pollinations.ai/v1/chat/completions', {
               method: 'POST',
               headers: {
@@ -337,8 +337,25 @@ app.post('/api/chat/stream', async (req, res) => {
                 return res.end();
               }
             }
+            console.warn('Pollinations text fallback failed:', pm, pRes.status);
           }
-        } catch {}
+          const lastUserOnly = pMsgs.filter(m => m.role === 'user').slice(-1)[0]?.content || '';
+          if (lastUserOnly) {
+            const tRes = await fetch(`https://gen.pollinations.ai/text/${encodeURIComponent(lastUserOnly)}`, {
+              headers: { Authorization: `Bearer ${pollinationsKey}` }
+            });
+            if (tRes.ok) {
+              const tText = await tRes.text();
+              if (tText && tText.trim()) {
+                res.setHeader('Content-Type', 'text/event-stream');
+                res.setHeader('Cache-Control', 'no-cache');
+                res.setHeader('Connection', 'keep-alive');
+                res.write(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: tText.trim() }] } }] })}\n\n`);
+                return res.end();
+              }
+            }
+          }
+        } catch (pe) { console.warn('Pollinations text err:', pe.message); }
       }
       return res.status(upstream ? upstream.status : 503).send(lastErrText || JSON.stringify({ error: { message: 'All models are currently busy. Please try again in a moment.' } }));
     }
