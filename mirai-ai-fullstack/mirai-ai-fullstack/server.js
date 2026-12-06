@@ -250,6 +250,44 @@ function enforceSafetyFloor(clientSafety, strictChildSafe) {
   return cats.map(category => ({ category, threshold: floor }));
 }
 
+// Lightweight live web search fallback (used if Gemini Search hits 429/503 and falls back to Pollinations)
+async function fetchWebSearchContext(query) {
+  const q = String(query || '').trim();
+  if (!q) return { contextText: '', chunks: [] };
+  const chunks = [];
+  try {
+    const res = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; MiraiAI/1.0)' }
+    });
+    if (res.ok) {
+      const html = await res.text();
+      const linkRx = /<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+      const snipRx = /<a[^>]+class="result__snippet"[^>]*>([\s\S]*?)<\/a>/gi;
+      const links = [];
+      let m;
+      while ((m = linkRx.exec(html)) !== null && links.length < 5) {
+        let url = m[1].replace(/&amp;/g, '&');
+        const uddg = url.match(/[?&]uddg=([^&]+)/);
+        if (uddg) url = decodeURIComponent(uddg[1]);
+        const title = m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+        if (url.startsWith('http') && title) links.push({ url, title });
+      }
+      const snips = [];
+      while ((m = snipRx.exec(html)) !== null && snips.length < 5) {
+        snips.push(m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+      }
+      links.forEach((l, i) => {
+        chunks.push({ web: { uri: l.url, title: l.title }, snippet: snips[i] || '' });
+      });
+    }
+  } catch {}
+  const contextText = chunks.length > 0
+    ? 'LIVE WEB SEARCH RESULTS (use these up-to-date facts and cite sources):\n' +
+      chunks.map((c, i) => `[${i + 1}] ${c.web.title} (${c.web.uri})\n${c.snippet}`).join('\n\n')
+    : '';
+  return { contextText, chunks };
+}
+
 // Server-side SSE streaming Gemini proxy with auto-retry & fallback on high demand (503/429)
 app.post('/api/chat/stream', async (req, res) => {
   if (!GEMINI_API_KEY) {
@@ -312,7 +350,13 @@ app.post('/api/chat/stream', async (req, res) => {
       const pollinationsKey = (process.env.POLLINATIONS_API_KEY || '').trim();
       if (pollinationsKey) {
         try {
-          const sysTxt = sanitizedBody.systemInstruction?.parts?.[0]?.text || '';
+          const wantsWebSearch = Array.isArray(sanitizedBody.tools) && sanitizedBody.tools.some(t => t.google_search || t.googleSearch);
+          let webData = { contextText: '', chunks: [] };
+          if (wantsWebSearch && latestText) {
+            webData = await fetchWebSearchContext(latestText);
+          }
+          const sysTxt = (sanitizedBody.systemInstruction?.parts?.[0]?.text || '') +
+            (webData.contextText ? `\n\n${webData.contextText}` : '');
           const pMsgs = [];
           if (sysTxt) pMsgs.push({ role: 'system', content: sysTxt });
           (sanitizedBody.contents || []).forEach(c => {
@@ -335,7 +379,11 @@ app.post('/api/chat/stream', async (req, res) => {
                 res.setHeader('Content-Type', 'text/event-stream');
                 res.setHeader('Cache-Control', 'no-cache');
                 res.setHeader('Connection', 'keep-alive');
-                res.write(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: reply }] } }] })}\n\n`);
+                const candObj = { content: { parts: [{ text: reply }] } };
+                if (webData.chunks.length > 0) {
+                  candObj.groundingMetadata = { groundingChunks: webData.chunks.map(c => ({ web: c.web })) };
+                }
+                res.write(`data: ${JSON.stringify({ candidates: [candObj] })}\n\n`);
                 return res.end();
               }
             }
@@ -352,7 +400,11 @@ app.post('/api/chat/stream', async (req, res) => {
                 res.setHeader('Content-Type', 'text/event-stream');
                 res.setHeader('Cache-Control', 'no-cache');
                 res.setHeader('Connection', 'keep-alive');
-                res.write(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: tText.trim() }] } }] })}\n\n`);
+                const candObj2 = { content: { parts: [{ text: tText.trim() }] } };
+                if (webData.chunks.length > 0) {
+                  candObj2.groundingMetadata = { groundingChunks: webData.chunks.map(c => ({ web: c.web })) };
+                }
+                res.write(`data: ${JSON.stringify({ candidates: [candObj2] })}\n\n`);
                 return res.end();
               }
             }
