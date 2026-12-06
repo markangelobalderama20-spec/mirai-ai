@@ -1673,6 +1673,17 @@
         });
 
         processed = escapeHtml(processed);
+        const linkPlaceholders = [];
+        processed = processed.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, label, url) => {
+          const idx = linkPlaceholders.length;
+          linkPlaceholders.push(`<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 underline underline-offset-2 font-medium">${label}</a>`);
+          return `@@LINK_${idx}@@`;
+        });
+        processed = processed.replace(/(https?:\/\/[^\s<>"')]+?)([.,!?;:]*)(?=[\s<]|$)/g, (_, url, trail) => {
+          const idx = linkPlaceholders.length;
+          linkPlaceholders.push(`<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 underline underline-offset-2">${url}</a>`);
+          return `@@LINK_${idx}@@${trail}`;
+        });
         processed = processed.replace(/`([^`]+)`/g, '<code>$1</code>');
         processed = processed.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
         processed = processed.replace(/\*([^*]+)\*/g, '<em>$1</em>');
@@ -1730,6 +1741,7 @@
             </div>`;
         });
 
+        linkPlaceholders.forEach((aTag, i) => { html = html.replaceAll(`@@LINK_${i}@@`, aTag); });
         return html;
       }
 
@@ -2084,7 +2096,7 @@
         const mems = Array.isArray(state.memories) && state.memories.length > 0
           ? '\n\nUser Saved Memory:\n' + state.memories.map(m => `- ${m}`).join('\n')
           : '';
-        return `${securityCore}\n\n${base}${boost}${ansNote}${locNote}${safeNote}${mems}\n\nUnderstand ANY language or dialect the user writes in (Tagalog, Taglish, Bisaya, English, Japanese, Korean, Spanish, etc.). Respond in ${getSelectedLanguageObj().name} by default, or match the user\'s language naturally if they write in another language.`;
+        return `${securityCore}\n\n${base}${boost}${ansNote}${locNote}${safeNote}${mems}\n\nUnderstand ANY language or dialect the user writes in (Tagalog, Taglish, Bisaya, English, Japanese, Korean, Spanish, etc.). When mentioning websites, tools, or search results, include clickable Markdown links [Name](https://...). Respond in ${getSelectedLanguageObj().name} by default, or match the user\'s language naturally if they write in another language.`;
       }
 
       function buildGeminiContents(messages) {
