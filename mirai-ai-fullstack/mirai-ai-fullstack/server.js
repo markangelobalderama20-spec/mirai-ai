@@ -11,7 +11,9 @@ app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
 const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const RETIRED_MODELS = new Set(['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']);
+const ENV_MODEL = (process.env.GEMINI_MODEL || '').trim();
+const GEMINI_MODEL = (!ENV_MODEL || RETIRED_MODELS.has(ENV_MODEL)) ? 'gemini-3.5-flash-lite' : ENV_MODEL;
 const ADMIN_KEY = process.env.ADMIN_KEY || 'mirai-admin-2026';
 
 // Persistent database: Supabase Cloud (optional, permanent) + local data/db.json fallback
