@@ -817,8 +817,9 @@ app.post('/api/admin/verify-payment', (req, res) => {
     db.users[p.email].plan = 'pro';
     db.users[p.email].proTier = p.tier || 'standard';
     db.users[p.email].proExpiresAt = Date.now() + days * 24 * 60 * 60 * 1000;
-    const granted = ['mirai-reasoner', 'mirai-coder', 'mirai-strategist', 'mirai-ultra'];
-    if (p.tier === 'plus' || p.tier === 'max') granted.push('mirai-video');
+    let granted = ['mirai-reasoner', 'mirai-coder'];
+    if (p.tier === 'plus') granted = ['mirai-reasoner', 'mirai-coder', 'mirai-strategist', 'mirai-video'];
+    if (p.tier === 'max') granted = ['mirai-reasoner', 'mirai-coder', 'mirai-strategist', 'mirai-ultra', 'mirai-video'];
     db.users[p.email].grantedModels = granted;
   } else {
     p.status = 'rejected';
