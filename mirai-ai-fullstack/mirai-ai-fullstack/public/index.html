@@ -914,10 +914,10 @@
         { id: 'mirai-lite', name: 'MIRAI 1.0 Lite', tier: 'free', desc: 'Balanced assistant for daily tasks', apiModel: 'gemini-3.5-flash-lite', temp: 0.7, promptBoost: '' },
         { id: 'mirai-study', name: 'MIRAI 1.0 Study', tier: 'free', desc: 'Clear step-by-step explanations', apiModel: 'gemini-3.5-flash-lite', temp: 0.6, promptBoost: 'Explain concepts step-by-step with clear examples.' },
         // 4 Paid / Pro Models
-        { id: 'mirai-reasoner', name: 'MIRAI Pro Reasoner', tier: 'pro', desc: 'Deep logic, math & structured analysis', apiModel: 'gemini-3.5-flash-lite', temp: 0.2, promptBoost: 'Think rigorously step-by-step, verify assumptions, and deliver high-precision analytical reasoning.' },
-        { id: 'mirai-coder', name: 'MIRAI Pro Coder', tier: 'pro', desc: 'Full-stack architecture & debugging', apiModel: 'gemini-3.5-flash-lite', temp: 0.2, promptBoost: 'Act as a principal software engineer. Provide clean, modular, production-ready code and edge-case analysis.' },
-        { id: 'mirai-strategist', name: 'MIRAI Pro Strategist', tier: 'pro', desc: 'Business, finance & decision modeling', apiModel: 'gemini-3.5-flash-lite', temp: 0.5, promptBoost: 'Act as an executive business strategist. Focus on ROI, trade-offs, risks, and actionable execution.' },
-        { id: 'mirai-ultra', name: 'MIRAI Pro Ultra', tier: 'pro', desc: 'Maximum depth & creative mastery', apiModel: 'gemini-3.5-flash-lite', temp: 0.85, promptBoost: 'Deliver comprehensive, deeply nuanced, executive-grade responses with rich insight.' }
+        { id: 'mirai-reasoner', name: 'MIRAI Pro Reasoner', tier: 'pro', minProTier: 'standard', desc: 'Deep logic, math & structured analysis', apiModel: 'gemini-3.5-flash-lite', temp: 0.2, promptBoost: 'Think rigorously step-by-step, verify assumptions, and deliver high-precision analytical reasoning.' },
+        { id: 'mirai-coder', name: 'MIRAI Pro Coder', tier: 'pro', minProTier: 'standard', desc: 'Full-stack architecture & debugging', apiModel: 'gemini-3.5-flash-lite', temp: 0.2, promptBoost: 'Act as a principal software engineer. Provide clean, modular, production-ready code and edge-case analysis.' },
+        { id: 'mirai-strategist', name: 'MIRAI Pro Strategist', tier: 'pro', minProTier: 'plus', desc: 'Business, finance & decision modeling', apiModel: 'gemini-3.5-flash-lite', temp: 0.5, promptBoost: 'Act as an executive business strategist. Focus on ROI, trade-offs, risks, and actionable execution.' },
+        { id: 'mirai-ultra', name: 'MIRAI Pro Ultra', tier: 'pro', minProTier: 'max', desc: 'Maximum depth & creative mastery', apiModel: 'gemini-3.5-flash-lite', temp: 0.85, promptBoost: 'Deliver comprehensive, deeply nuanced, executive-grade responses with rich insight.' }
       ];
 
       const FREE_DAILY_LIMIT = 100;
@@ -1519,9 +1519,20 @@
         MIRAI_MODELS.filter(m => m.tier === 'pro').forEach(m => el.modelDropdownMenu.appendChild(createModelItem(m)));
       }
 
+      function isModelUnlocked(m) {
+        if (!m || m.tier === 'free') return true;
+        if (Array.isArray(state.grantedModels) && state.grantedModels.includes(m.id)) return true;
+        if (state.plan !== 'pro') return false;
+        const rank = { free: 0, standard: 1, plus: 2, max: 3 };
+        const userRank = rank[state.proTier || 'standard'] || 1;
+        const reqRank = rank[m.minProTier || 'standard'] || 1;
+        return userRank >= reqRank;
+      }
+
       function createModelItem(m) {
         const active = m.id === getActiveModel().id;
-        const locked = m.tier === 'pro' && state.plan !== 'pro';
+        const locked = !isModelUnlocked(m);
+        const lockLabel = m.minProTier === 'max' ? '₱1,499' : (m.minProTier === 'plus' ? '₱499+' : 'PRO');
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `w-full text-left px-2.5 py-2 rounded-xl flex items-start justify-between gap-2 transition ${active ? 'bg-indigo-500/15 text-indigo-400' : 'hover:bg-slate-100 dark:hover:bg-slate-800/80'}`;
@@ -1533,7 +1544,7 @@
             <p class="text-[11px] text-slate-400 truncate">${escapeHtml(m.desc)}</p>
           </div>
           <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${m.tier === 'pro' ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'}">
-            ${locked ? 'LOCKED' : m.tier.toUpperCase()}
+            ${locked ? lockLabel : m.tier.toUpperCase()}
           </span>
         `;
         btn.addEventListener('click', () => {
