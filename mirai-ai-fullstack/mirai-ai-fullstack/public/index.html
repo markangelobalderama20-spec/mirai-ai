@@ -265,6 +265,17 @@
               <option value="logo">Style: Logo / Icon</option>
             </select>
           </div>
+          <div id="videoOptionsBar" class="hidden mb-2 flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs">
+            <span class="font-semibold text-amber-500 flex items-center gap-1"><i data-lucide="video" class="w-3.5 h-3.5"></i> Video Voice:</span>
+            <select id="vidVoiceSelect" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] focus:outline-none">
+              <option value="nova">Nova (Female)</option>
+              <option value="onyx">Onyx (Deep Male)</option>
+              <option value="alloy">Alloy (Balanced)</option>
+              <option value="echo">Echo (Warm Male)</option>
+              <option value="shimmer">Shimmer (Bright)</option>
+              <option value="none">No Voice (Silent)</option>
+            </select>
+          </div>
           <form id="chatForm" class="relative flex flex-col gap-1.5 bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-slate-700/80 rounded-2xl p-2.5 shadow-sm focus-within:ring-2 focus-within:ring-indigo-500/50 focus-within:border-indigo-500 transition">
             <input id="fileInput" type="file" multiple accept="image/*,.pdf,.txt,.md,.csv,.json,.js,.ts,.py,.html,.css" class="hidden" />
             <textarea
@@ -960,6 +971,8 @@
         imageOptionsBar: document.getElementById('imageOptionsBar'),
         imgRatioSelect: document.getElementById('imgRatioSelect'),
         imgStyleSelect: document.getElementById('imgStyleSelect'),
+        videoOptionsBar: document.getElementById('videoOptionsBar'),
+        vidVoiceSelect: document.getElementById('vidVoiceSelect'),
         promptInput: document.getElementById('promptInput'),
         sendBtn: document.getElementById('sendBtn'),
         stopBtn: document.getElementById('stopBtn'),
@@ -1717,10 +1730,10 @@
         return html;
       }
 
-      function renderMotionVideoFromImage(mime, base64, durationMs = 4500) {
+      function renderMotionVideoFromImage(mime, base64, durationMs = 4500, voiceover = null) {
         return new Promise((resolve, reject) => {
           const img = new Image();
-          img.onload = () => {
+          img.onload = async () => {
             const canvas = document.createElement('canvas');
             canvas.width = 960;
             canvas.height = 540;
@@ -1729,11 +1742,36 @@
               reject(new Error('Browser video recording not supported.'));
               return;
             }
-            const stream = canvas.captureStream(30);
-            const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-              ? 'video/webm;codecs=vp9'
-              : 'video/webm';
-            const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 2500000 });
+            const videoStream = canvas.captureStream(30);
+            let combinedStream = videoStream;
+            let finalDuration = durationMs;
+            let audioCtx = null;
+
+            if (voiceover && voiceover.base64 && (window.AudioContext || window.webkitAudioContext)) {
+              try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AC();
+                const binStr = atob(voiceover.base64);
+                const bytes = new Uint8Array(binStr.length);
+                for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+                const audioBuf = await audioCtx.decodeAudioData(bytes.buffer);
+                finalDuration = Math.max(durationMs, Math.min(12000, Math.ceil(audioBuf.duration * 1000) + 400));
+                const dest = audioCtx.createMediaStreamDestination();
+                const srcNode = audioCtx.createBufferSource();
+                srcNode.buffer = audioBuf;
+                srcNode.connect(dest);
+                srcNode.start(0);
+                combinedStream = new MediaStream([
+                  ...videoStream.getVideoTracks(),
+                  ...dest.stream.getAudioTracks()
+                ]);
+              } catch {}
+            }
+
+            const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+              ? 'video/webm;codecs=vp9,opus'
+              : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm');
+            const recorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 2500000 });
             const chunks = [];
             recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
             recorder.onstop = () => {
@@ -1755,7 +1793,7 @@
               sp: 0.4 + (i % 4) * 0.25
             }));
             function drawFrame(now) {
-              const t = Math.min(1, (now - start) / durationMs);
+              const t = Math.min(1, (now - start) / finalDuration);
               const scale = 1 + t * 0.14;
               const panX = -t * 28;
               const panY = -t * 14;
@@ -1775,7 +1813,7 @@
               if (t < 1) {
                 requestAnimationFrame(drawFrame);
               } else {
-                recorder.stop();
+                recorder.stop(); if (audioCtx) { try { audioCtx.close(); } catch {} }
               }
             }
             requestAnimationFrame(drawFrame);
@@ -1893,7 +1931,7 @@
           } else {
             const genVidHtml = msg.generatedVideo ? `
               <div class="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700/80 bg-slate-900/5 dark:bg-slate-950/40 max-w-md pt-1">
-                <video src="data:${escapeHtml(msg.generatedVideo.mime)};base64,${msg.generatedVideo.base64}" controls autoplay loop muted playsinline class="w-full h-auto"></video>
+                <video src="data:${escapeHtml(msg.generatedVideo.mime)};base64,${msg.generatedVideo.base64}" controls autoplay loop playsinline class="w-full h-auto"></video>
                 <div class="px-3 py-2 flex items-center justify-between text-[11px] bg-white/80 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800">
                   <span class="text-slate-500 dark:text-slate-400 font-medium">Generated Video · MIRAI AI</span>
                   <a href="data:${escapeHtml(msg.generatedVideo.mime)};base64,${msg.generatedVideo.base64}" download="mirai-video-${Date.now()}.${msg.generatedVideo.mime.includes('webm') ? 'webm' : 'mp4'}" class="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
@@ -2108,7 +2146,7 @@
             const vidRes = await fetch('/api/video/generate', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email: currentUser?.email || '', prompt: rawUserText, childSafe: state.childSafe }),
+              body: JSON.stringify({ email: currentUser?.email || '', prompt: rawUserText, childSafe: state.childSafe, voice: el.vidVoiceSelect?.value || 'nova' }),
               signal: activeAbortController.signal
             });
             const vidData = await vidRes.json().catch(() => ({}));
@@ -2121,7 +2159,7 @@
             } else if (vidData.fallbackMotionImage) {
               aiMsg.content = 'Rendering cinematic AI Motion Video...';
               renderMessages();
-              const motionVid = await renderMotionVideoFromImage(vidData.fallbackMotionImage.mime, vidData.fallbackMotionImage.base64);
+              const motionVid = await renderMotionVideoFromImage(vidData.fallbackMotionImage.mime, vidData.fallbackMotionImage.base64, 4500, vidData.voiceover || null);
               aiMsg.generatedVideo = motionVid;
               aiMsg.content = vidData.text || 'Here is your generated AI Motion Video:';
             } else {
@@ -2440,6 +2478,9 @@
           : (imageModeEnabled ? 'Describe the image you want MIRAI AI to generate...' : 'Ask MIRAI AI anything...');
         if (el.imageOptionsBar) {
           el.imageOptionsBar.classList.toggle('hidden', !imageModeEnabled);
+        }
+        if (el.videoOptionsBar) {
+          el.videoOptionsBar.classList.toggle('hidden', !videoModeEnabled);
         }
       }
 
