@@ -1146,6 +1146,8 @@
             state.grantedModels = Array.isArray(remote.grantedModels) ? remote.grantedModels : [];
             writeJSON(USER_DATA_PREFIX + email, state);
             updateHeaderAndMeta();
+            updateUsageUI();
+            renderModelDropdown();
           })
           .catch(() => {});
       }
