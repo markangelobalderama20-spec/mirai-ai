@@ -156,7 +156,36 @@ app.get('/api/admin/users', (req, res) => {
     };
   });
   const payments = Array.isArray(db.payments) ? db.payments : [];
-  res.json({ users, payments });
+  const feedbacks = Array.isArray(db.feedbacks) ? db.feedbacks : [];
+  res.json({ users, payments, feedbacks });
+});
+
+// User Feedback & Bug Report endpoints
+app.post('/api/feedback', (req, res) => {
+  if (!checkRateLimit(req, 10, 60000)) {
+    return res.status(429).json({ error: 'Too many feedback submissions. Please wait a minute.' });
+  }
+  const email = String(req.body?.email || 'anonymous').trim().toLowerCase().slice(0, 120);
+  const category = ['bug', 'suggestion', 'payment', 'other'].includes(req.body?.category) ? req.body.category : 'other';
+  const message = String(req.body?.message || '').trim().slice(0, 1500);
+  if (!message) return res.status(400).json({ error: 'Feedback message is required.' });
+  const db = readDb();
+  if (!Array.isArray(db.feedbacks)) db.feedbacks = [];
+  db.feedbacks.unshift({ id: Date.now(), email, category, message, createdAt: Date.now() });
+  if (db.feedbacks.length > 200) db.feedbacks = db.feedbacks.slice(0, 200);
+  writeDb(db);
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/delete-feedback', (req, res) => {
+  if (req.headers['x-admin-key'] !== ADMIN_KEY) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  const id = Number(req.body?.id);
+  const db = readDb();
+  db.feedbacks = (db.feedbacks || []).filter(f => f.id !== id);
+  writeDb(db);
+  res.json({ ok: true });
 });
 
 // Grant 3-day or 7-day free Pro access (no 30-day or lifetime) + free individual models
