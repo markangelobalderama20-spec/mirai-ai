@@ -338,7 +338,7 @@
         </div>
         <div>
           <h2 class="text-xl font-bold tracking-tight">Welcome to MIRAI AI</h2>
-          <p class="text-xs text-slate-400">Personal AI workspace · Built for speed and clarity</p>
+          <p class="text-xs text-slate-400">by <strong>Mirai Labs</strong> · Sign in with your verified Google account</p>
         </div>
       </div>
 
@@ -358,13 +358,16 @@
 
         <div id="googleButtonHost" class="hidden flex justify-center"></div>
 
-        <div class="relative flex items-center py-1">
+        <p class="text-[11px] text-center text-slate-400">Only verified Google accounts are allowed to prevent fake or spam accounts.</p>
+        <p class="text-[11px] text-center text-slate-500">By continuing, you agree to Mirai Labs <a href="/docs#terms" target="_blank" class="text-indigo-400 hover:underline">Terms</a> &amp; <a href="/docs#privacy" target="_blank" class="text-indigo-400 hover:underline">Privacy Policy</a>.</p>
+
+        <div class="hidden relative flex items-center py-1">
           <div class="flex-grow border-t border-slate-800"></div>
           <span class="mx-3 text-[11px] font-medium uppercase tracking-wider text-slate-500">or with email</span>
           <div class="flex-grow border-t border-slate-800"></div>
         </div>
 
-        <form id="emailStepForm" class="space-y-3">
+        <form id="emailStepForm" class="hidden space-y-3">
           <div>
             <label class="block text-xs font-medium text-slate-300 mb-1.5">Email Address</label>
             <input
