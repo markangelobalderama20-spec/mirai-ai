@@ -282,7 +282,7 @@ app.post('/api/chat/stream', async (req, res) => {
     sanitizedBody.safetySettings.some(s => s.threshold === 'BLOCK_LOW_AND_ABOVE');
   sanitizedBody.safetySettings = enforceSafetyFloor(sanitizedBody.safetySettings, strictChildSafe);
 
-  const candidates = [GEMINI_MODEL, 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  const candidates = [GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-2.5-flash-lite'];
   const payload = JSON.stringify(sanitizedBody);
   let upstream = null;
   let lastErrText = '';
@@ -335,7 +335,7 @@ async function refineImagePromptWithGemini(rawPrompt, childSafe) {
     'Output ONLY the English image prompt, nothing else.'
   ].filter(Boolean).join(' ');
 
-  for (const m of [GEMINI_MODEL, 'gemini-2.5-flash-lite', 'gemini-2.0-flash']) {
+  for (const m of [GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-2.5-flash-lite']) {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`, {
         method: 'POST',
