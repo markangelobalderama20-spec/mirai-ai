@@ -747,7 +747,7 @@ app.post('/api/video/generate', async (req, res) => {
 
 // Direct GCash/Maya config & instant auto-approval endpoint
 app.get('/api/billing/config', (req, res) => {
-  const hasGateway = Boolean((process.env.MAYA_PUBLIC_KEY || process.env.PAYMONGO_SECRET_KEY || process.env.PRO_CHECKOUT_URL || '').trim());
+  const hasGateway = Boolean((process.env.XENDIT_SECRET_KEY || process.env.MAYA_PUBLIC_KEY || process.env.PAYMONGO_SECRET_KEY || process.env.PRO_CHECKOUT_URL || '').trim());
   res.json({
     hasGateway,
     gcash: (process.env.DIRECT_GCASH_NUMBER || '').trim(),
@@ -843,6 +843,52 @@ app.post('/api/billing/checkout', async (req, res) => {
   const tier = String(req.body.tier || 'standard');
   const amount = (tierPrices[cycle] && tierPrices[cycle][tier]) || 29900;
   const method = String(req.body.method || 'gcash');
+  const email = String(req.body.email || '').trim().toLowerCase();
+
+  // 0. Xendit Invoices API (supports GCash, Maya, GrabPay, QR Ph, Cards in PHP)
+  const xenditKey = (process.env.XENDIT_SECRET_KEY || '').trim();
+  if (xenditKey) {
+    try {
+      const origin = `${req.protocol}://${req.get('host')}`;
+      const auth = Buffer.from(`${xenditKey}:`).toString('base64');
+      const valuePhp = Math.round(amount / 100);
+      const extId = `MIRAI-${tier}-${cycle}-${Date.now()}`;
+      const xRes = await fetch('https://api.xendit.co/v2/invoices', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Basic ${auth}`
+        },
+        body: JSON.stringify({
+          external_id: extId,
+          amount: valuePhp,
+          currency: 'PHP',
+          payer_email: email || undefined,
+          description: `MIRAI Pro (${tier} · ${cycle})`,
+          success_redirect_url: `${origin}/app?upgraded=1`,
+          failure_redirect_url: `${origin}/upgrade?status=failed`,
+          metadata: { email, tier, cycle }
+        })
+      });
+      const xData = await xRes.json();
+      if (xData?.invoice_url) {
+        if (email) {
+          const db = readDb();
+          if (!Array.isArray(db.payments)) db.payments = [];
+          db.payments.unshift({
+            email, method: 'xendit', tier, cycle, amountPhp: valuePhp,
+            referenceNo: extId, status: 'pending', createdAt: Date.now()
+          });
+          writeDb(db);
+        }
+        return res.json({ checkoutUrl: xData.invoice_url });
+      }
+      return res.json({ checkoutUrl: null, message: xData?.message || 'Xendit checkout error.' });
+    } catch (err) {
+      return res.json({ checkoutUrl: null, message: err.message });
+    }
+  }
+
   const mayaPublicKey = (process.env.MAYA_PUBLIC_KEY || '').trim();
   if (mayaPublicKey) {
     try {
@@ -920,6 +966,39 @@ app.post('/api/billing/checkout', async (req, res) => {
     return res.json({ checkoutUrl: null });
   }
   res.json({ checkoutUrl });
+});
+
+// Xendit Invoice Paid Webhook (auto-activates Pro & logs Confirmed Buyer)
+app.post('/api/billing/xendit-webhook', (req, res) => {
+  const token = (process.env.XENDIT_CALLBACK_TOKEN || '').trim();
+  if (token && req.headers['x-callback-token'] !== token) {
+    return res.status(401).json({ error: 'Invalid callback token' });
+  }
+  const body = req.body || {};
+  if (body.status === 'PAID' || body.status === 'SETTLED') {
+    const extId = String(body.external_id || '');
+    const db = readDb();
+    if (!Array.isArray(db.payments)) db.payments = [];
+    const p = db.payments.find(x => x.referenceNo === extId);
+    const email = (p?.email || body.payer_email || '').trim().toLowerCase();
+    const tier = p?.tier || (extId.split('-')[1] || 'standard');
+    const cycle = p?.cycle || (extId.split('-')[2] || 'monthly');
+    if (email) {
+      if (!db.users[email]) db.users[email] = {};
+      const days = cycle === 'annual' ? 365 : 30;
+      db.users[email].paidPro = true;
+      db.users[email].plan = 'pro';
+      db.users[email].proTier = tier;
+      db.users[email].proExpiresAt = Date.now() + days * 24 * 60 * 60 * 1000;
+      let granted = ['mirai-reasoner', 'mirai-coder'];
+      if (tier === 'plus') granted = ['mirai-reasoner', 'mirai-coder', 'mirai-strategist', 'mirai-video'];
+      if (tier === 'max') granted = ['mirai-reasoner', 'mirai-coder', 'mirai-strategist', 'mirai-ultra', 'mirai-video'];
+      db.users[email].grantedModels = granted;
+      if (p) { p.status = 'confirmed'; p.confirmedAt = Date.now(); }
+      writeDb(db);
+    }
+  }
+  res.json({ ok: true });
 });
 
 initDb().finally(() => {
