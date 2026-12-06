@@ -547,19 +547,57 @@ app.post('/api/video/generate', async (req, res) => {
       lastErr = await vRes.text().catch(() => `HTTP ${vRes.status}`);
     }
 
-    // Free Fallback: generate 16:9 AI scene for in-browser cinematic Motion Video
+    async function generateVideoVoiceover(rawPrompt, voice, pollinationsKey) {
+  if (!voice || voice === 'none' || !pollinationsKey) return null;
+  let narration = rawPrompt;
+  if (GEMINI_API_KEY) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: 'Write a short, punchy 1-sentence cinematic video voiceover narration (max 15 words) matching the user prompt language. Output ONLY the spoken narration text, no quotes or stage directions.' }] },
+          contents: [{ role: 'user', parts: [{ text: rawPrompt }] }],
+          generationConfig: { temperature: 0.6, maxOutputTokens: 60 }
+        })
+      });
+      if (r.ok) {
+        const d = await r.json();
+        const t = d?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (t) narration = t.replace(/^["']|["']$/g, '');
+      }
+    } catch {}
+  }
+  try {
+    const aUrl = `https://gen.pollinations.ai/audio/${encodeURIComponent(narration)}?voice=${encodeURIComponent(voice)}`;
+    const aRes = await fetch(aUrl, { headers: { Authorization: `Bearer ${pollinationsKey}` } });
+    if (aRes.ok && (aRes.headers.get('content-type') || '').includes('audio')) {
+      const buf = Buffer.from(await aRes.arrayBuffer());
+      return { mime: aRes.headers.get('content-type') || 'audio/mpeg', base64: buf.toString('base64'), narration };
+    }
+  } catch {}
+  return null;
+}
+
+// Free Fallback: generate 16:9 AI scene for in-browser cinematic Motion Video
     for (const pm of ['', 'flux', 'black-forest-labs/flux.1-schnell']) {
       const mParam = pm ? `model=${encodeURIComponent(pm)}&` : '';
       const imgUrl = `https://gen.pollinations.ai/image/${encodeURIComponent(finalPrompt)}?${mParam}width=1280&height=720&seed=${Math.floor(Math.random() * 1000000000)}&nologo=true`;
       const imgRes = await fetch(imgUrl, { headers: { Authorization: `Bearer ${pollinationsKey}` } });
       if (imgRes.ok && (imgRes.headers.get('content-type') || '').startsWith('image/')) {
         const buf = Buffer.from(await imgRes.arrayBuffer());
+        const allowedVoices = ['nova', 'onyx', 'alloy', 'echo', 'shimmer', 'fable', 'none'];
+        const chosenVoice = allowedVoices.includes(req.body?.voice) ? req.body.voice : 'nova';
+        const voiceover = await generateVideoVoiceover(rawPrompt, chosenVoice, pollinationsKey);
         return res.json({
           fallbackMotionImage: {
             mime: imgRes.headers.get('content-type') || 'image/jpeg',
             base64: buf.toString('base64')
           },
-          text: 'Here is your generated AI Motion Video:',
+          voiceover,
+          text: voiceover?.narration
+            ? `Here is your generated AI Motion Video (Voiceover: "${voiceover.narration}"):`
+            : 'Here is your generated AI Motion Video:',
           model: 'MIRAI Motion Video'
         });
       }
