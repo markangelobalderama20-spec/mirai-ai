@@ -100,6 +100,8 @@ app.get('/landing', (req, res) => res.sendFile(path.join(__dirname, 'public', 'l
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
 app.get('/tools', (req, res) => res.sendFile(path.join(__dirname, 'public', 'tools.html')));
 app.get('/upgrade', (req, res) => res.sendFile(path.join(__dirname, 'public', 'upgrade.html')));
+app.get('/docs', (req, res) => res.sendFile(path.join(__dirname, 'public', 'docs.html')));
+app.get('/legal', (req, res) => res.sendFile(path.join(__dirname, 'public', 'docs.html')));
 
 // Persistent user data endpoints
 app.get('/api/user/data', (req, res) => {
