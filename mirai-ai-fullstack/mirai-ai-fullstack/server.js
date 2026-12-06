@@ -306,6 +306,40 @@ app.post('/api/chat/stream', async (req, res) => {
     }
 
     if (!upstream || !upstream.ok) {
+      // Automatic fallback to Pollinations Text API if Gemini Free Tier hits 429/503
+      const pollinationsKey = (process.env.POLLINATIONS_API_KEY || '').trim();
+      if (pollinationsKey) {
+        try {
+          const sysTxt = sanitizedBody.systemInstruction?.parts?.[0]?.text || '';
+          const pMsgs = [];
+          if (sysTxt) pMsgs.push({ role: 'system', content: sysTxt });
+          (sanitizedBody.contents || []).forEach(c => {
+            const txt = (c.parts || []).map(p => p.text || '').filter(Boolean).join('\n');
+            if (txt) pMsgs.push({ role: c.role === 'model' ? 'assistant' : 'user', content: txt });
+          });
+          for (const pm of ['openai/gpt-5.4-nano', 'google/gemma-4-31b-it:turbo', 'openai']) {
+            const pRes = await fetch('https://gen.pollinations.ai/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${pollinationsKey}`
+              },
+              body: JSON.stringify({ model: pm, messages: pMsgs, temperature: sanitizedBody.generationConfig?.temperature ?? 0.7 })
+            });
+            if (pRes.ok) {
+              const pJson = await pRes.json();
+              const reply = pJson?.choices?.[0]?.message?.content;
+              if (reply) {
+                res.setHeader('Content-Type', 'text/event-stream');
+                res.setHeader('Cache-Control', 'no-cache');
+                res.setHeader('Connection', 'keep-alive');
+                res.write(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: reply }] } }] })}\n\n`);
+                return res.end();
+              }
+            }
+          }
+        } catch {}
+      }
       return res.status(upstream ? upstream.status : 503).send(lastErrText || JSON.stringify({ error: { message: 'All models are currently busy. Please try again in a moment.' } }));
     }
 
