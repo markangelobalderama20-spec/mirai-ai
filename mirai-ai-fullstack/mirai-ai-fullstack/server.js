@@ -621,7 +621,7 @@ app.get('/api/billing/config', (req, res) => {
 
 app.post('/api/billing/direct-submit', (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
-  const referenceNo = String(req.body.referenceNo || '').trim().toUpperCase();
+  const referenceNo = String(req.body.referenceNo || '').replace(/\s+/g, '').toUpperCase();
   const cycle = req.body.cycle === 'annual' ? 'annual' : 'monthly';
   const tier = ['standard', 'plus', 'max'].includes(req.body.tier) ? req.body.tier : 'standard';
   const method = req.body.method === 'maya' ? 'maya' : 'gcash';
@@ -641,7 +641,7 @@ app.post('/api/billing/direct-submit', (req, res) => {
 
   const db = readDb();
   if (!Array.isArray(db.payments)) db.payments = [];
-  if (db.payments.some(p => p.referenceNo === referenceNo)) {
+  if (db.payments.some(p => p.referenceNo === referenceNo && p.status !== 'rejected')) {
     return res.status(409).json({ error: 'This reference number has already been used.' });
   }
 
