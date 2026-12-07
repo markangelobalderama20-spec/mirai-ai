@@ -142,6 +142,31 @@
     .voice-bar:nth-child(3) { animation-delay: 0.24s; }
     .voice-bar:nth-child(4) { animation-delay: 0.36s; }
     .voice-bar:nth-child(5) { animation-delay: 0.48s; }
+    @keyframes appReveal {
+      from { opacity: 0; transform: translateY(8px) scale(0.995); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes modalPopIn {
+      from { opacity: 0; transform: scale(0.94) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes dropdownReveal {
+      from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes splashLogo {
+      0% { opacity: 0; transform: scale(0.75); }
+      50% { opacity: 1; transform: scale(1.06); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .mirai-app-reveal { animation: appReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .mirai-modal-open > div { animation: modalPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .mirai-dropdown-open { animation: dropdownReveal 0.18s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .mirai-splash-logo { animation: splashLogo 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    #miraiSplash { transition: opacity 0.4s ease, visibility 0.4s ease; }
+    #miraiSplash.hide-splash { opacity: 0; visibility: hidden; pointer-events: none; }
+    button { transition: transform 0.14s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease; }
+    button:active:not(:disabled) { transform: scale(0.97); }
     @media (prefers-reduced-motion: reduce) {
       .mirai-orb-1, .mirai-orb-2, .mirai-glow-pulse, .mirai-msg-anim, .voice-bar { animation: none !important; }
     }
@@ -149,6 +174,14 @@
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-[#0b0f19] dark:text-slate-100 antialiased overflow-hidden">
+  <!-- Smooth Opening Splash -->
+  <div id="miraiSplash" class="fixed inset-0 z-[100] bg-[#070b14] flex flex-col items-center justify-center gap-3">
+    <div class="mirai-splash-logo mirai-glow-pulse w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white shadow-2xl">
+      <svg class="w-9 h-9" viewBox="0 0 32 32" fill="none"><path d="M6 25V7h4.5l5.5 8.5L21.5 7H26v18h-4v-10.5L16 23l-6-8.5V25H6z" fill="currentColor"/></svg>
+    </div>
+    <p class="text-sm font-bold tracking-widest uppercase text-slate-200">MIRAI AI</p>
+    <p class="text-[11px] text-slate-400">by Mirai Labs</p>
+  </div>
 
   <!-- MAIN APP VIEW -->
   <div id="app" class="flex h-screen w-full overflow-hidden">
@@ -1800,6 +1833,7 @@
         e.stopPropagation();
         renderModelDropdown();
         el.modelDropdownMenu.classList.toggle('hidden');
+        el.modelDropdownMenu.classList.toggle('mirai-dropdown-open', !el.modelDropdownMenu.classList.contains('hidden'));
       });
       document.addEventListener('click', (e) => {
         if (!el.modelDropdownMenu.contains(e.target) && !el.modelSelectorBtn.contains(e.target)) {
@@ -2974,11 +3008,11 @@
 
       function openModal(modal) {
         modal.classList.remove('hidden');
-        modal.classList.add('flex');
+        modal.classList.add('flex', 'mirai-modal-open');
       }
       function closeModal(modal) {
         modal.classList.add('hidden');
-        modal.classList.remove('flex');
+        modal.classList.remove('flex', 'mirai-modal-open');
       }
 
       document.querySelectorAll('[data-close-modal]').forEach(btn => {
@@ -3657,6 +3691,11 @@
           showToast(`Created & launched ${newAi.icon} ${newAi.name}!`);
         });
       }
+
+      setTimeout(() => {
+        const sp = document.getElementById('miraiSplash');
+        if (sp) sp.classList.add('hide-splash');
+      }, 650);
 
       // Boot sequence
       populateLanguages();
