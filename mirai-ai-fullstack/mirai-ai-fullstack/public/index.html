@@ -632,12 +632,7 @@
       <div class="p-5 space-y-5 max-h-[75vh] overflow-y-auto">
         <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Preferences</p>
 
-        <div class="flex flex-wrap items-center justify-center gap-1.5">
-              ${PERSONA_PRESETS.map((p, idx) => `
-                <button type="button" data-quick-persona="${idx}" class="quick-persona-btn px-3 py-1.5 rounded-full text-xs font-medium border transition ${state.persona.presetLabel === p.label ? 'bg-indigo-600 text-white border-indigo-500' : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-indigo-500'}">${escapeHtml(p.label)}</button>
-              `).join('')}
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">Answer Type</label>
             <select id="answerTypeSelect" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -2248,6 +2243,11 @@
               <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                 ${tempChatMode ? 'Temporary Chat is ON — messages here are NOT saved to history or memory.' : t('welcomeSub')}
               </p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-1.5">
+              ${PERSONA_PRESETS.map((p, idx) => `
+                <button type="button" data-quick-persona="${idx}" class="quick-persona-btn px-3 py-1.5 rounded-full text-xs font-medium border transition ${state.persona.presetLabel === p.label ? 'bg-indigo-600 text-white border-indigo-500' : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-indigo-500'}">${escapeHtml(p.label)}</button>
+              `).join('')}
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               ${STARTER_PROMPTS.map((item, idx) => `
