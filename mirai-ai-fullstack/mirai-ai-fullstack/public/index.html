@@ -235,6 +235,10 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
+          <button id="tempChatBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent transition" title="Temporary Chat (No saved history)">
+            <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Temp</span>
+          </button>
           <button id="exportChatBtn" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Export chat as Markdown">
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
             <span>Export</span>
@@ -960,6 +964,8 @@
       let webSearchEnabled = false;
       let imageModeEnabled = false;
       let videoModeEnabled = false;
+      let tempChatMode = false;
+      let tempThread = null;
       let pendingEmail = '';
       let isNewEmailAccount = false;
 
@@ -1033,6 +1039,7 @@
         voiceBtn: document.getElementById('voiceBtn'),
         themeToggleBtn: document.getElementById('themeToggleBtn'),
         themeIcon: document.getElementById('themeIcon'),
+        tempChatBtn: document.getElementById('tempChatBtn'),
         exportChatBtn: document.getElementById('exportChatBtn'),
         activePersonaHint: document.getElementById('activePersonaHint'),
         openPersonaBtn: document.getElementById('openPersonaBtn'),
@@ -1481,10 +1488,15 @@
       }
 
       function getActiveThread() {
+        if (tempChatMode) return tempThread;
         return state.threads.find(t => t.id === state.activeThreadId) || null;
       }
 
       function createThread(firstTitle = 'New Chat') {
+        if (tempChatMode) {
+          tempThread = { id: 'temp_' + Date.now(), title: 'Temporary Chat', messages: [], updatedAt: Date.now() };
+          return tempThread;
+        }
         const id = 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         const thread = {
           id,
@@ -1965,7 +1977,7 @@
               </div>
               <h2 class="text-2xl sm:text-3xl font-semibold tracking-tight">${t('welcomeTitle', { name: greetingName, ai: escapeHtml(state.persona.name || 'MIRAI AI') })}</h2>
               <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-                ${t('welcomeSub')}
+                ${tempChatMode ? 'Temporary Chat is ON — messages here are NOT saved to history or memory.' : t('welcomeSub')}
               </p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2187,7 +2199,7 @@
         const ansNote = ansMap[state.answerType] ? `\nAnswer Style: ${ansMap[state.answerType]}` : '';
         const locNote = state.location ? `\nUser Location: ${state.location}` : '';
         const safeNote = state.childSafe ? '\nChild-Safe Mode ON: Keep all responses strictly age-appropriate, friendly, educational, and free of adult, violent, or harmful content.' : '';
-        const mems = Array.isArray(state.memories) && state.memories.length > 0
+        const mems = !tempChatMode && Array.isArray(state.memories) && state.memories.length > 0
           ? '\n\nUser Saved Memory:\n' + state.memories.map(m => `- ${m}`).join('\n')
           : '';
         return `${securityCore}\n\n${base}${boost}${ansNote}${locNote}${safeNote}${mems}\n\nUnderstand ANY language or dialect the user writes in (Tagalog, Taglish, Bisaya, English, Japanese, Korean, Spanish, etc.). When mentioning websites, tools, or search results, include clickable Markdown links [Name](https://...). Respond in ${getSelectedLanguageObj().name} by default, or match the user\'s language naturally if they write in another language.`;
@@ -2989,6 +3001,32 @@
             el.submitFeedbackBtn.disabled = false;
           }
         });
+      }
+
+      if (el.tempChatBtn) {
+        el.tempChatBtn.addEventListener('click', () => {
+          tempChatMode = !tempChatMode;
+          if (tempChatMode) {
+            tempThread = { id: 'temp_' + Date.now(), title: 'Temporary Chat', messages: [], updatedAt: Date.now() };
+            el.tempChatBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 text-amber-400 border border-amber-500/30 transition';
+            showToast('Temporary Chat ON (History not saved)');
+          } else {
+            tempThread = null;
+            el.tempChatBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent transition';
+            showToast('Temporary Chat OFF');
+          }
+          renderMessages();
+        });
+      }
+
+      if (el.newChatBtn) {
+        el.newChatBtn.addEventListener('click', () => {
+          if (tempChatMode) {
+            tempChatMode = false;
+            tempThread = null;
+            if (el.tempChatBtn) el.tempChatBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent transition';
+          }
+        }, true);
       }
 
       // Boot sequence
