@@ -243,41 +243,41 @@
             Upgrade to MIRAI Pro
           </button>
         </div>
-        <a href="/tools" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
-          <i data-lucide="layout-grid" class="w-4 h-4 text-cyan-500"></i>
-          <span class="flex-1 text-left">Business &amp; AI Tools</span>
-        </a>
-        <button id="openPersonaBtn" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
-          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-500"></i>
-          <span class="flex-1 text-left">AI Persona & Prompt</span>
-        </button>
-        <button id="openGuidelinesBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
-          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
-          <span class="flex-1 text-left">Safety &amp; Guidelines</span>
-        </button>
-        <button id="openCreateAiBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-indigo-500 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 transition">
-          <i data-lucide="bot" class="w-4 h-4"></i>
-          <span class="flex-1 text-left">Create Your Own AI</span>
-        </button>
-        <div id="customAiSidebarList" class="hidden space-y-1 pl-2"></div>
-        <button id="openProjectsBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
-          <i data-lucide="folder-kanban" class="w-4 h-4 text-amber-500"></i>
-          <span class="flex-1 text-left">MIRAI Projects</span>
-          <span id="activeProjectBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 truncate max-w-[70px]"></span>
-        </button>
-        <button id="openPerfBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
-          <i data-lucide="activity" class="w-4 h-4 text-sky-500"></i>
-          <span class="flex-1 text-left">Performance Center</span>
-        </button>
-        <button id="openFeedbackBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
-          <i data-lucide="message-square-plus" class="w-4 h-4 text-violet-500"></i>
-          <span class="flex-1 text-left">Send Feedback</span>
-        </button>
-        <button id="openSettingsBtn" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
-          <i data-lucide="key-round" class="w-4 h-4 text-emerald-500"></i>
-          <span id="settingsBtnLabel" class="flex-1 text-left">Settings</span>
-          
-        </button>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="openCreateAiBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium text-indigo-500 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 transition truncate">
+            <i data-lucide="bot" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="truncate">Create AI</span>
+          </button>
+          <button id="openProjectsBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200/70 dark:border-slate-800 transition truncate">
+            <i data-lucide="folder-kanban" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+            <span class="truncate">Projects</span>
+            <span id="activeProjectBadge" class="hidden text-[9px] px-1 rounded bg-amber-500/15 text-amber-400 truncate max-w-[40px]"></span>
+          </button>
+          <a href="/tools" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200/70 dark:border-slate-800 transition truncate">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-cyan-500 shrink-0"></i>
+            <span class="truncate">Tools</span>
+          </a>
+          <button id="openPersonaBtn" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200/70 dark:border-slate-800 transition truncate">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-indigo-500 shrink-0"></i>
+            <span class="truncate">Persona</span>
+          </button>
+        </div>
+        <div id="customAiSidebarList" class="hidden space-y-1 pl-1"></div>
+        <div class="flex items-center gap-1">
+          <button id="openSettingsBtn" class="flex-1 flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
+            <i data-lucide="settings" class="w-3.5 h-3.5 text-emerald-500"></i>
+            <span id="settingsBtnLabel" class="flex-1 text-left">Settings</span>
+          </button>
+          <button id="openGuidelinesBtn" type="button" class="p-2 rounded-xl text-slate-500 hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition" title="Safety & Guidelines">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </button>
+          <button id="openPerfBtn" type="button" class="p-2 rounded-xl text-slate-500 hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition" title="Performance Center">
+            <i data-lucide="activity" class="w-4 h-4"></i>
+          </button>
+          <button id="openFeedbackBtn" type="button" class="p-2 rounded-xl text-slate-500 hover:text-violet-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition" title="Send Feedback">
+            <i data-lucide="message-square-plus" class="w-4 h-4"></i>
+          </button>
+        </div>
 
         <!-- Logged-in User Card / Guest Sign In -->
         <div id="sidebarUserCard" class="pt-2 mt-2 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 px-1">
