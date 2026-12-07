@@ -18,9 +18,30 @@
     button, a { transition: transform 0.14s ease, background-color 0.2s ease, opacity 0.2s ease; }
     button:active:not(:disabled) { transform: scale(0.97); }
     @media (prefers-reduced-motion: reduce) { .mirai-orb, main { animation: none !important; } }
+
+    @keyframes splashLogo { 0% { opacity: 0; transform: scale(0.75); } 55% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes miraiPulseGlow2 { 0%, 100% { box-shadow: 0 0 14px rgba(99,102,241,0.35); } 50% { box-shadow: 0 0 28px rgba(34,211,238,0.65); } }
+    .mirai-splash-logo { animation: splashLogo 0.5s cubic-bezier(0.22,1,0.36,1) both; }
+    .mirai-splash-glow { animation: miraiPulseGlow2 2.8s ease-in-out infinite; }
+    #miraiSplash { transition: opacity 0.4s ease, visibility 0.4s ease; }
+    #miraiSplash.hide-splash { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    @keyframes vidSweep { 0% { transform: translateX(-15%) scale(1.05); } 50% { transform: translateX(10%) scale(1.12); } 100% { transform: translateX(-15%) scale(1.05); } }
+    @keyframes vidProgress { 0% { width: 0%; } 100% { width: 100%; } }
+    @keyframes vidSparkle { 0%, 100% { opacity: 0.25; transform: translateY(0px); } 50% { opacity: 0.95; transform: translateY(-10px); } }
+    .mirai-vid-bg { animation: vidSweep 9s ease-in-out infinite; }
+    .mirai-vid-bar { animation: vidProgress 4.5s linear infinite; }
+    .mirai-vid-dot { animation: vidSparkle 2.8s ease-in-out infinite; }
   </style>
 </head>
 <body class="bg-[#070b14] text-slate-100 min-h-screen antialiased relative overflow-x-hidden">
+  <div id="miraiSplash" class="no-print fixed inset-0 z-[100] bg-[#070b14] flex flex-col items-center justify-center gap-3">
+    <div class="mirai-splash-logo mirai-splash-glow w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white shadow-2xl">
+      <svg class="w-9 h-9" viewBox="0 0 32 32" fill="none"><path d="M6 25V7h4.5l5.5 8.5L21.5 7H26v18h-4v-10.5L16 23l-6-8.5V25H6z" fill="currentColor"/></svg>
+    </div>
+    <p class="text-sm font-bold tracking-widest uppercase text-slate-200">MIRAI AI</p>
+    <p class="text-[11px] text-slate-400">MIRAI Pro Checkout</p>
+  </div>
   <div class="pointer-events-none fixed inset-0 overflow-hidden z-0"><div class="mirai-orb absolute -top-24 right-10 w-80 h-80 rounded-full bg-indigo-500/12 blur-3xl"></div></div>
   <div class="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_top,_rgba(99,102,241,0.14),_transparent_55%)]"></div>
 
@@ -117,6 +138,16 @@
           <div class="space-y-2.5 text-xs text-slate-300">
             <p class="font-semibold text-slate-400 uppercase tracking-wider text-[10px]">Top features</p>
             <div id="summaryFeaturesList" class="space-y-2"></div>
+
+          <div class="relative rounded-xl overflow-hidden border border-amber-500/30 bg-[#050814] p-3 space-y-2">
+            <div class="mirai-vid-bg absolute inset-0 opacity-60 bg-[radial-gradient(circle_at_25%_40%,rgba(245,158,11,0.35),transparent_55%),radial-gradient(circle_at_80%_60%,rgba(99,102,241,0.4),transparent_55%)]"></div>
+            <div class="relative z-10 flex items-center justify-between text-[11px]">
+              <span class="font-bold text-amber-300">🎬 AI Video + Voiceover Preview</span>
+              <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold">₱499+</span>
+            </div>
+            <div class="relative z-10 w-full h-1 rounded-full bg-white/15 overflow-hidden"><div class="mirai-vid-bar h-full bg-gradient-to-r from-amber-400 to-cyan-400"></div></div>
+          </div>
+
           </div>
 
           <div class="border-t border-slate-800 pt-4 space-y-2 text-xs">
@@ -352,6 +383,13 @@
 
       renderSummary();
     })();
+  </script>
+
+  <script>
+    setTimeout(function () {
+      var sp = document.getElementById('miraiSplash');
+      if (sp) sp.classList.add('hide-splash');
+    }, 550);
   </script>
 </body>
 </html>
