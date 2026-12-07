@@ -403,7 +403,7 @@ app.post('/api/chat/stream', async (req, res) => {
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${pollinationsKey}`
               },
-              body: JSON.stringify({ model: pm, messages: pMsgs, temperature: sanitizedBody.generationConfig?.temperature ?? 0.7 })
+              body: JSON.stringify({ model: pm, messages: pMsgs, max_tokens: tierTokenCap, temperature: sanitizedBody.generationConfig?.temperature ?? 0.7 })
             });
             if (pRes.ok) {
               const pJson = await pRes.json();
