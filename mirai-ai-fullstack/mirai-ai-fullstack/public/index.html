@@ -2012,6 +2012,11 @@
           codeBlocks.push({ lang: lang || 'code', code: code.replace(/\n$/, '') });
           return `@@CODEBLOCK_${idx}@@`;
         });
+        processed = processed.replace(/```([a-zA-Z0-9_-]*)\r?\n?([\s\S]*)$/, (_, lang, code) => {
+          const idx = codeBlocks.length;
+          codeBlocks.push({ lang: lang || 'code', code: code.replace(/\n$/, '') });
+          return `@@CODEBLOCK_${idx}@@`;
+        });
 
         processed = escapeHtml(processed);
         const linkPlaceholders = [];
@@ -2359,10 +2364,11 @@
                     <span>Listen</span>
                   </button>
                   ${index === thread.messages.length - 1 ? `
+                    ${/```/.test(msg.content || '') ? `
                     <button type="button" class="continue-msg-btn inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:text-emerald-300 font-medium transition">
                       <i data-lucide="arrow-right-circle" class="w-3 h-3"></i>
                       <span>Continue</span>
-                    </button>
+                    </button>` : ''}
                     <button type="button" class="regen-msg-btn inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-indigo-500 transition">
                       <i data-lucide="refresh-cw" class="w-3 h-3"></i>
                       <span>Regenerate</span>
@@ -2419,7 +2425,7 @@
         el.chatContainer.querySelectorAll('.continue-msg-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             if (isGenerating) return;
-            submitPrompt('Continue seamlessly from the exact line where you stopped without repeating previous lines.');
+            continueLastResponse(thread);
           });
         });
         el.chatContainer.querySelectorAll('.regen-msg-btn').forEach(btn => {
@@ -2625,6 +2631,73 @@
         if (state.autoExport) {
           exportThreadMarkdown(thread, true);
         }
+      }
+
+      async function continueLastResponse(thread) {
+        const lastAiMsg = thread.messages[thread.messages.length - 1];
+        if (!lastAiMsg || lastAiMsg.role !== 'assistant') return;
+        if (state.plan !== 'pro' && state.usage.count >= FREE_DAILY_LIMIT) {
+          openModal(el.upgradeModal);
+          return;
+        }
+        if (state.plan !== 'pro') {
+          state.usage.count += 1;
+          updateUsageUI();
+        }
+        saveState();
+
+        setGeneratingUI(true);
+        activeAbortController = new AbortController();
+        const reqStart = Date.now();
+        let baseContent = lastAiMsg.content || '';
+        // If the model prematurely closed the code fence right at the end, reopen it so continuation merges seamlessly
+        if (/```\s*$/.test(baseContent) && (baseContent.match(/```/g) || []).length % 2 === 0) {
+          baseContent = baseContent.replace(/```\s*$/, '');
+        }
+        const fenceCount = (baseContent.match(/```/g) || []).length;
+        const inOpenCodeBlock = fenceCount % 2 === 1;
+
+        const proseNodes = el.chatContainer.querySelectorAll('.prose-ai');
+        const liveProseEl = proseNodes[proseNodes.length - 1];
+
+        try {
+          const tailSnippet = baseContent.slice(-320);
+          const historyWithContinue = [
+            ...thread.messages.slice(0, -1),
+            { role: 'assistant', content: baseContent },
+            { role: 'user', content: `CRITICAL CODING CONTINUATION: Continue writing the remaining code IMMEDIATELY from the exact character where you stopped (right after: ${JSON.stringify(tailSnippet)}). Write a LARGE, FULL, DETAILED continuation (use your maximum output capacity, do NOT summarize, do NOT stop after a few lines, and do NOT repeat previous lines or add intro/outro text).` }
+          ];
+          await streamGeminiAPI(historyWithContinue, activeAbortController.signal, (partialText, sources) => {
+            let chunk = partialText || '';
+            if (inOpenCodeBlock) {
+              chunk = chunk.replace(/^```[a-zA-Z0-9_-]*\r?\n?/, '');
+            }
+            const needsSpace = baseContent && chunk && !/[\s\n]$/.test(baseContent) && !/^[\s\n.,;:!?}\])]/.test(chunk);
+            lastAiMsg.content = baseContent + (needsSpace ? ' ' : '') + chunk;
+            if (sources && sources.length > 0) {
+              lastAiMsg.sources = [...(lastAiMsg.sources || []), ...sources];
+            }
+            if (liveProseEl) {
+              liveProseEl.innerHTML = renderMarkdown(lastAiMsg.content || '...');
+              if (window.lucide) lucide.createIcons();
+              el.chatScroll.scrollTop = el.chatScroll.scrollHeight;
+            }
+          });
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            showToast(err.message || 'Could not continue response.');
+          }
+        }
+
+        const elapsedMs = Date.now() - reqStart;
+        lastResponseMs = elapsedMs;
+        sessionTokens += Math.ceil(((lastAiMsg.content || '').length - baseContent.length) / 4);
+        lastAiMsg.meta = `${getActiveModel().name} · ${(elapsedMs / 1000).toFixed(2)}s`;
+        activeAbortController = null;
+        thread.updatedAt = Date.now();
+        saveState();
+        setGeneratingUI(false);
+        renderMessages();
       }
 
       async function streamGeminiAPI(messages, signal, onChunk) {
