@@ -348,7 +348,7 @@ app.post('/api/chat/stream', async (req, res) => {
   const reqEmail = String(sanitizedBody.userEmail || '').trim().toLowerCase();
   delete sanitizedBody.userEmail;
   const userNorm = reqEmail ? normalizeUserPlan(readDb().users[reqEmail]) : { isPro: false, proTier: 'free' };
-  const tierTokenCap = !userNorm.isPro ? 2048 : (userNorm.proTier === 'max' ? 65536 : (userNorm.proTier === 'plus' ? 32768 : 16384));
+  const tierTokenCap = !userNorm.isPro ? 8192 : (userNorm.proTier === 'max' ? 65536 : (userNorm.proTier === 'plus' ? 32768 : 16384));
   sanitizedBody.generationConfig = { ...(sanitizedBody.generationConfig || {}), maxOutputTokens: tierTokenCap };
   const clientSysText = sanitizedBody.systemInstruction?.parts?.[0]?.text || '';
   sanitizedBody.systemInstruction = {
