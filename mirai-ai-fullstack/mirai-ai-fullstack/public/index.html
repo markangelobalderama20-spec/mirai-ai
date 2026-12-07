@@ -2183,6 +2183,10 @@
                     <span>Listen</span>
                   </button>
                   ${index === thread.messages.length - 1 ? `
+                    <button type="button" class="continue-msg-btn inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:text-emerald-300 font-medium transition">
+                      <i data-lucide="arrow-right-circle" class="w-3 h-3"></i>
+                      <span>Continue</span>
+                    </button>
                     <button type="button" class="regen-msg-btn inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-indigo-500 transition">
                       <i data-lucide="refresh-cw" class="w-3 h-3"></i>
                       <span>Regenerate</span>
@@ -2234,6 +2238,12 @@
           btn.addEventListener('click', () => {
             const idx = Number(btn.dataset.msgIdx);
             if (thread.messages[idx]) toggleSpeakMessage(thread.messages[idx].content, btn);
+          });
+        });
+        el.chatContainer.querySelectorAll('.continue-msg-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (isGenerating) return;
+            submitPrompt('Continue seamlessly from the exact line where you stopped without repeating previous lines.');
           });
         });
         el.chatContainer.querySelectorAll('.regen-msg-btn').forEach(btn => {
@@ -2295,7 +2305,7 @@
         const mems = !tempChatMode && Array.isArray(state.memories) && state.memories.length > 0
           ? '\n\nUser Saved Memory:\n' + state.memories.map(m => `- ${m}`).join('\n')
           : '';
-        return `${securityCore}\n\n${base}${boost}${ansNote}${locNote}${safeNote}${mems}\n\nUnderstand ANY language or dialect the user writes in (Tagalog, Taglish, Bisaya, English, Japanese, Korean, Spanish, etc.). Never refuse long code requests on length alone—output complete code up to your plan limit (Free: up to 5K lines, Standard: 10K, More Usage: 50K, Max: 100K).${(() => {
+        return `${securityCore}\n\n${base}${boost}${ansNote}${locNote}${safeNote}${mems}\n\nUnderstand ANY language or dialect the user writes in (Tagalog, Taglish, Bisaya, English, Japanese, Korean, Spanish, etc.). CODE OUTPUT RULE: When asked for long code or a full app/game/script, NEVER refuse, NEVER tell the user to use external engines like Godot/Unity or GitHub instead, and NEVER lecture about length. Output complete, working code immediately inside a fenced code block up to your plan limit (Free: 5K lines, Standard: 10K, More Usage: 50K, Max: 100K).${(() => {
           const ap = (state.projects || []).find(p => p.id === state.activeProjectId);
           if (!ap) return '';
           const pf = (ap.files || []).map(f => `[Project File: ${f.name}]\n${f.textContent}`).join('\n\n');
@@ -2461,7 +2471,7 @@
             { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_LOW_AND_ABOVE' },
             { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_LOW_AND_ABOVE' },
             { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
-            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_LOW_AND_ABOVE' }
+            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' }
           ];
         }
 
@@ -2497,9 +2507,14 @@
             if (!jsonStr || jsonStr === '[DONE]') continue;
             try {
               const parsed = JSON.parse(jsonStr);
-              const chunkText = parsed?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              const cand = parsed?.candidates?.[0];
+              const parts = cand?.content?.parts || [];
+              const chunkText = parts.map(p => (typeof p?.text === 'string' ? p.text : '')).join('');
               if (chunkText) fullText += chunkText;
-              const chunks = parsed?.candidates?.[0]?.groundingMetadata?.groundingChunks;
+              if (cand?.finishReason === 'SAFETY' || cand?.finishReason === 'PROHIBITED_CONTENT') {
+                fullText += (fullText ? '\n\n' : '') + '*(Filtered by Safety / Child-Safe Mode.)*';
+              }
+              const chunks = cand?.groundingMetadata?.groundingChunks;
               if (Array.isArray(chunks)) {
                 chunks.forEach(c => {
                   if (c?.web?.uri) {
@@ -2509,6 +2524,20 @@
               }
               const sources = Array.from(sourceMap.entries()).map(([u, title]) => ({ url: u, title }));
               onChunk(fullText, sources);
+            } catch {}
+          }
+        }
+        if (buffer.trim().startsWith('data:')) {
+          const jsonStr = buffer.trim().slice(5).trim();
+          if (jsonStr && jsonStr !== '[DONE]') {
+            try {
+              const parsed = JSON.parse(jsonStr);
+              const parts = parsed?.candidates?.[0]?.content?.parts || [];
+              const tail = parts.map(p => (typeof p?.text === 'string' ? p.text : '')).join('');
+              if (tail) {
+                fullText += tail;
+                onChunk(fullText, Array.from(sourceMap.entries()).map(([u, title]) => ({ url: u, title })));
+              }
             } catch {}
           }
         }
