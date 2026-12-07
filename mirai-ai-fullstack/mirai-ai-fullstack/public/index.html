@@ -111,6 +111,40 @@
     body[data-theme="paper"] aside { background: #ede6d6 !important; border-color: #dfd5c0 !important; }
     body[data-theme="paper"] header { background: rgba(245,240,230,0.9) !important; border-color: #dfd5c0 !important; }
     body[data-theme="paper"] #chatForm, body[data-theme="paper"] .starter-card { background: #faf7f0 !important; border-color: #d6cbb5 !important; }
+    @keyframes miraiFloat {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(24px, -18px, 0) scale(1.06); }
+    }
+    @keyframes miraiFloatRev {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(-22px, 16px, 0) scale(1.08); }
+    }
+    @keyframes miraiPulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(99, 102, 241, 0.35); }
+      50% { box-shadow: 0 0 24px rgba(34, 211, 238, 0.65); }
+    }
+    @keyframes msgPopIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes waveBounce {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .mirai-orb-1 { animation: miraiFloat 14s ease-in-out infinite; }
+    .mirai-orb-2 { animation: miraiFloatRev 18s ease-in-out infinite; }
+    .mirai-glow-pulse { animation: miraiPulseGlow 3.2s ease-in-out infinite; }
+    .mirai-msg-anim { animation: msgPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .starter-card { transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease; }
+    .starter-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px -10px rgba(99, 102, 241, 0.35); }
+    .voice-bar { animation: waveBounce 0.7s ease-in-out infinite; transform-origin: bottom; }
+    .voice-bar:nth-child(2) { animation-delay: 0.12s; }
+    .voice-bar:nth-child(3) { animation-delay: 0.24s; }
+    .voice-bar:nth-child(4) { animation-delay: 0.36s; }
+    .voice-bar:nth-child(5) { animation-delay: 0.48s; }
+    @media (prefers-reduced-motion: reduce) {
+      .mirai-orb-1, .mirai-orb-2, .mirai-glow-pulse, .mirai-msg-anim, .voice-bar { animation: none !important; }
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
 </head>
@@ -188,6 +222,11 @@
           <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
           <span class="flex-1 text-left">Safety &amp; Guidelines</span>
         </button>
+        <button id="openCreateAiBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-indigo-500 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 transition">
+          <i data-lucide="bot" class="w-4 h-4"></i>
+          <span class="flex-1 text-left">Create Your Own AI</span>
+        </button>
+        <div id="customAiSidebarList" class="hidden space-y-1 pl-2"></div>
         <button id="openProjectsBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
           <i data-lucide="folder-kanban" class="w-4 h-4 text-amber-500"></i>
           <span class="flex-1 text-left">MIRAI Projects</span>
@@ -225,7 +264,11 @@
     </aside>
 
     <!-- Main Workspace -->
-    <main class="flex-1 flex flex-col min-w-0 h-full relative">
+    <main class="flex-1 flex flex-col min-w-0 h-full relative overflow-hidden">
+      <div class="pointer-events-none absolute inset-0 overflow-hidden z-0">
+        <div class="mirai-orb-1 absolute -top-24 -left-20 w-72 h-72 rounded-full bg-indigo-500/10 blur-3xl"></div>
+        <div class="mirai-orb-2 absolute bottom-10 -right-20 w-80 h-80 rounded-full bg-cyan-500/10 blur-3xl"></div>
+      </div>
       <!-- Top Header -->
       <header class="h-14 shrink-0 px-4 border-b border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md flex items-center justify-between gap-3 z-20">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -245,6 +288,13 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
+          <div id="miraiVoiceWave" class="hidden items-end gap-0.5 h-4 px-2 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30" title="MIRAI Voice Speaking">
+            <span class="voice-bar w-0.5 h-3 bg-indigo-400 rounded-full"></span>
+            <span class="voice-bar w-0.5 h-3 bg-cyan-400 rounded-full"></span>
+            <span class="voice-bar w-0.5 h-3 bg-indigo-400 rounded-full"></span>
+            <span class="voice-bar w-0.5 h-3 bg-cyan-400 rounded-full"></span>
+            <span class="voice-bar w-0.5 h-3 bg-indigo-400 rounded-full"></span>
+          </div>
           <button id="tempChatBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent transition" title="Temporary Chat (No saved history)">
             <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Temp</span>
@@ -565,6 +615,16 @@
             </select>
           </div>
           <div>
+            <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">MIRAI Own Voice Profile</label>
+            <select id="miraiVoiceSelect" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="crystal">MIRAI Crystal (Clear &amp; Friendly)</option>
+              <option value="nova">MIRAI Nova (Warm &amp; Expressive)</option>
+              <option value="titan">MIRAI Titan (Deep &amp; Confident)</option>
+              <option value="cyber">MIRAI Cyber (Futuristic)</option>
+              <option value="gentle">MIRAI Gentle (Calm &amp; Slow)</option>
+            </select>
+          </div>
+          <div>
             <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">Theme</label>
             <select id="themeSelect" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
               <option value="midnight">Midnight Indigo (Dark)</option>
@@ -861,7 +921,60 @@
     </div>
   </div>
 
-  <div id="toast"   class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+    <!-- Create Your Own AI Modal -->
+  <div id="createAiModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Create Your Own AI</h3>
+          <p class="text-[11px] text-slate-400">Build a custom AI with its own name, brain, and MIRAI Voice</p>
+        </div>
+        <button type="button" data-close-modal="createAiModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-4 gap-2">
+          <div>
+            <label class="block font-medium mb-1">Icon</label>
+            <select id="customAiIcon" class="w-full px-2 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-center text-base">
+              <option value="🤖">🤖</option>
+              <option value="🧠">🧠</option>
+              <option value="💻">💻</option>
+              <option value="🎓">🎓</option>
+              <option value="💼">💼</option>
+              <option value="🎨">🎨</option>
+              <option value="⚡">⚡</option>
+              <option value="🔥">🔥</option>
+            </select>
+          </div>
+          <div class="col-span-3">
+            <label class="block font-medium mb-1">AI Name</label>
+            <input id="customAiName" type="text" placeholder="e.g., Code Ninja, Study Buddy PH" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-medium mb-1">Role / Tagline</label>
+          <input id="customAiRole" type="text" placeholder="e.g., Taglish Coding Mentor" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div>
+          <label class="block font-medium mb-1">Instructions &amp; Personality</label>
+          <textarea id="customAiPrompt" rows="4" placeholder="Describe how your AI thinks, talks, and helps users..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700"></textarea>
+        </div>
+        <div>
+          <label class="block font-medium mb-1">Voice Profile</label>
+          <select id="customAiVoice" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+            <option value="crystal">MIRAI Crystal (Clear &amp; Friendly)</option>
+            <option value="nova">MIRAI Nova (Warm &amp; Expressive)</option>
+            <option value="titan">MIRAI Titan (Deep &amp; Confident)</option>
+            <option value="cyber">MIRAI Cyber (Futuristic)</option>
+            <option value="gentle">MIRAI Gentle (Calm &amp; Slow)</option>
+          </select>
+        </div>
+        <button id="saveCustomAiBtn" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:opacity-95 text-white font-semibold">Create &amp; Launch My AI</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"    class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
   <script>
     (function () {
@@ -1013,6 +1126,9 @@
         draftText: '',
         memories: [],
         customPersonas: [],
+        customAIs: [],
+        activeCustomAiId: null,
+        miraiVoice: 'crystal',
         projects: [],
         activeProjectId: null,
         persona: {
@@ -1112,6 +1228,17 @@
         stopBtn: document.getElementById('stopBtn'),
         liveVoiceBtn: document.getElementById('liveVoiceBtn'),
         voiceBtn: document.getElementById('voiceBtn'),
+        openCreateAiBtn: document.getElementById('openCreateAiBtn'),
+        customAiSidebarList: document.getElementById('customAiSidebarList'),
+        createAiModal: document.getElementById('createAiModal'),
+        customAiIcon: document.getElementById('customAiIcon'),
+        customAiName: document.getElementById('customAiName'),
+        customAiRole: document.getElementById('customAiRole'),
+        customAiPrompt: document.getElementById('customAiPrompt'),
+        customAiVoice: document.getElementById('customAiVoice'),
+        saveCustomAiBtn: document.getElementById('saveCustomAiBtn'),
+        miraiVoiceSelect: document.getElementById('miraiVoiceSelect'),
+        miraiVoiceWave: document.getElementById('miraiVoiceWave'),
         openProjectsBtn: document.getElementById('openProjectsBtn'),
         activeProjectBadge: document.getElementById('activeProjectBadge'),
         projectsModal: document.getElementById('projectsModal'),
@@ -1335,6 +1462,8 @@
         applyTheme();
         applyLanguage();
         updateHeaderAndMeta();
+        renderCustomAIs();
+        if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
         renderThreadList();
         renderMessages();
         if (state.draftText) {
@@ -1502,6 +1631,8 @@
         applyTheme();
         applyLanguage();
         updateHeaderAndMeta();
+        renderCustomAIs();
+        if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
         renderThreadList();
         renderMessages();
         openAuthModal();
@@ -1802,7 +1933,9 @@
               state.activeThreadId = state.threads[0]?.id || null;
             }
             saveState();
-            renderThreadList();
+            renderCustomAIs();
+        if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
+        renderThreadList();
             renderMessages();
           });
 
@@ -1815,14 +1948,18 @@
             e.stopPropagation();
             thread.pinned = !thread.pinned;
             saveState();
-            renderThreadList();
+            renderCustomAIs();
+        if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
+        renderThreadList();
           });
 
           row.append(icon, title, pinBtn, delBtn);
           row.addEventListener('click', () => {
             state.activeThreadId = thread.id;
             saveState();
-            renderThreadList();
+            renderCustomAIs();
+        if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
+        renderThreadList();
             renderMessages();
             closeSidebarMobile();
           });
@@ -2039,9 +2176,13 @@
           .trim();
         if (!cleanSpeech) return;
 
+        const vp = getMiraiVoiceConfig();
         const utter = new SpeechSynthesisUtterance(cleanSpeech);
         utter.lang = getSelectedLanguageObj().speech || 'en-US';
-        utter.rate = 1.02;
+        utter.pitch = vp.pitch;
+        utter.rate = vp.rate;
+        if (vp.voiceObj) utter.voice = vp.voiceObj;
+        setVoiceWave(true);
         activeSpeakBtn = btn;
         const label = btn.querySelector('span');
         if (label) label.textContent = 'Stop';
@@ -2050,6 +2191,7 @@
           if (label) label.textContent = 'Listen';
           btn.classList.remove('text-indigo-500');
           if (activeSpeakBtn === btn) activeSpeakBtn = null;
+          setVoiceWave(false);
         };
         window.speechSynthesis.speak(utter);
       }
@@ -2065,7 +2207,7 @@
           welcome.className = 'py-8 sm:py-12 space-y-6';
           welcome.innerHTML = `
             <div class="text-center space-y-3">
-              <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white shadow-md">
+              <div class="mirai-glow-pulse w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white shadow-md">
                 <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none"><path d="M6 25V7h4.5l5.5 8.5L21.5 7H26v18h-4v-10.5L16 23l-6-8.5V25H6z" fill="currentColor"/></svg>
               </div>
               <h2 class="text-2xl sm:text-3xl font-semibold tracking-tight">${t('welcomeTitle', { name: greetingName, ai: escapeHtml(state.persona.name || 'MIRAI AI') })}</h2>
@@ -2114,7 +2256,7 @@
         thread.messages.forEach((msg, index) => {
           const isUser = msg.role === 'user';
           const wrapper = document.createElement('div');
-          wrapper.className = `flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`;
+          wrapper.className = `mirai-msg-anim flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`;
 
           if (isUser) {
             const attHtml = Array.isArray(msg.attachments) && msg.attachments.length > 0 ? `
@@ -2814,6 +2956,8 @@
         el.promptInput.style.height = 'auto';
         state.draftText = '';
         saveState();
+        renderCustomAIs();
+        if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
         renderThreadList();
         renderMessages();
         generateResponse(thread);
@@ -2982,6 +3126,8 @@
         state.threads = [];
         state.activeThreadId = null;
         saveState();
+        renderCustomAIs();
+        if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
         renderThreadList();
         renderMessages();
         closeModal(el.settingsModal);
@@ -3013,6 +3159,8 @@
 
       el.newChatBtn.addEventListener('click', () => {
         createThread();
+        renderCustomAIs();
+        if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
         renderThreadList();
         renderMessages();
         closeSidebarMobile();
@@ -3023,6 +3171,8 @@
         state.threads = [];
         state.activeThreadId = null;
         saveState();
+        renderCustomAIs();
+        if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
         renderThreadList();
         renderMessages();
         showToast('All chats cleared');
@@ -3198,9 +3348,13 @@
         window.speechSynthesis.cancel();
         const clean = String(rawText || '').replace(/```[\s\S]*?```/g, ' Code block. ').replace(/[#*_`>~]/g, '').trim().slice(0, 600);
         if (!clean) { startLiveVoiceListen(); return; }
+        const vp = getMiraiVoiceConfig();
         const u = new SpeechSynthesisUtterance(clean);
         u.lang = getSelectedLanguageObj().speech || 'en-US';
-        u.onend = () => { if (liveVoiceMode) startLiveVoiceListen(); };
+        u.pitch = vp.pitch; u.rate = vp.rate;
+        if (vp.voiceObj) u.voice = vp.voiceObj;
+        setVoiceWave(true);
+        u.onend = () => { setVoiceWave(false); if (liveVoiceMode) startLiveVoiceListen(); };
         window.speechSynthesis.speak(u);
       }
 
@@ -3279,7 +3433,9 @@
           state.activeProjectId = null;
           saveState();
           renderProjects();
-          renderThreadList();
+          renderCustomAIs();
+        if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
+        renderThreadList();
           closeModal(el.projectsModal);
         });
         (state.projects || []).forEach((proj, idx) => {
@@ -3297,7 +3453,9 @@
             state.activeProjectId = proj.id;
             saveState();
             renderProjects();
-            renderThreadList();
+            renderCustomAIs();
+        if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
+        renderThreadList();
             closeModal(el.projectsModal);
             showToast(`Active Project: ${proj.name}`);
           });
@@ -3306,7 +3464,9 @@
             state.projects.splice(idx, 1);
             saveState();
             renderProjects();
-            renderThreadList();
+            renderCustomAIs();
+        if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
+        renderThreadList();
           });
           el.projectsList.appendChild(row);
         });
@@ -3342,7 +3502,9 @@
           if (el.projFileInput) el.projFileInput.value = '';
           saveState();
           renderProjects();
-          renderThreadList();
+          renderCustomAIs();
+        if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
+        renderThreadList();
           showToast(`Created project "${name}"`);
         });
       }
@@ -3366,6 +3528,136 @@
         });
       }
 
+      function playMiraiChime(freqStart = 520, freqEnd = 780) {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          const ctx = new AC();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freqStart, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(freqEnd, ctx.currentTime + 0.18);
+          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.24);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(); osc.stop(ctx.currentTime + 0.25);
+          setTimeout(() => { try { ctx.close(); } catch {} }, 350);
+        } catch {}
+      }
+
+      function setVoiceWave(active) {
+        if (!el.miraiVoiceWave) return;
+        el.miraiVoiceWave.classList.toggle('hidden', !active);
+        el.miraiVoiceWave.classList.toggle('flex', active);
+      }
+
+      function getMiraiVoiceConfig() {
+        const profiles = {
+          crystal: { pitch: 1.12, rate: 1.03, preferFemale: true },
+          nova: { pitch: 1.04, rate: 1.0, preferFemale: true },
+          titan: { pitch: 0.82, rate: 0.96, preferFemale: false },
+          cyber: { pitch: 0.95, rate: 1.12, preferFemale: false },
+          gentle: { pitch: 1.0, rate: 0.88, preferFemale: true }
+        };
+        const key = state.miraiVoice || 'crystal';
+        const cfg = profiles[key] || profiles.crystal;
+        const voices = ('speechSynthesis' in window) ? window.speechSynthesis.getVoices() : [];
+        const langPrefix = (getSelectedLanguageObj().speech || 'en').slice(0, 2).toLowerCase();
+        const matching = voices.filter(v => (v.lang || '').toLowerCase().startsWith(langPrefix));
+        const pool = matching.length > 0 ? matching : voices;
+        const voiceObj = pool.find(v => cfg.preferFemale ? /female|samantha|zira|aria|jenny|google/i.test(v.name) : /male|david|mark|daniel|guy/i.test(v.name)) || pool[0] || null;
+        return { ...cfg, voiceObj };
+      }
+
+      if (el.miraiVoiceSelect) {
+        el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
+        el.miraiVoiceSelect.addEventListener('change', () => {
+          state.miraiVoice = el.miraiVoiceSelect.value;
+          saveState();
+          playMiraiChime(480, 720);
+          showToast('MIRAI Voice updated!');
+        });
+      }
+
+      function renderCustomAIs() {
+        if (!el.customAiSidebarList) return;
+        const list = state.customAIs || [];
+        el.customAiSidebarList.innerHTML = '';
+        el.customAiSidebarList.classList.toggle('hidden', list.length === 0);
+        list.forEach((ai, idx) => {
+          const active = ai.id === state.activeCustomAiId;
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition ${active ? 'bg-indigo-500/20 text-indigo-300 font-semibold' : 'text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'}`;
+          row.innerHTML = `<span class="truncate flex-1">${escapeHtml(ai.icon || '🤖')} ${escapeHtml(ai.name)}</span><button type="button" class="del-custom-ai text-rose-400 opacity-70 hover:opacity-100">×</button>`;
+          row.addEventListener('click', (e) => {
+            if (e.target.classList.contains('del-custom-ai')) {
+              state.customAIs.splice(idx, 1);
+              if (state.activeCustomAiId === ai.id) {
+                state.activeCustomAiId = null;
+                state.persona.name = 'MIRAI AI';
+                state.persona.presetLabel = 'Executive Assistant';
+                state.persona.systemPrompt = PERSONA_PRESETS[0].prompt;
+              }
+              saveState(); renderCustomAIs(); updateHeaderAndMeta(); renderMessages();
+              return;
+            }
+            state.activeCustomAiId = ai.id;
+            state.persona.name = ai.name;
+            state.persona.presetLabel = ai.role || ai.name;
+            state.persona.systemPrompt = ai.prompt;
+            if (ai.voice) {
+              state.miraiVoice = ai.voice;
+              if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = ai.voice;
+            }
+            saveState(); renderCustomAIs(); updateHeaderAndMeta(); renderMessages(); closeSidebarMobile();
+            playMiraiChime(540, 860);
+            showToast(`Launched ${ai.icon || '🤖'} ${ai.name}!`);
+          });
+          el.customAiSidebarList.appendChild(row);
+        });
+      }
+
+      if (el.openCreateAiBtn) {
+        el.openCreateAiBtn.addEventListener('click', () => {
+          closeSidebarMobile();
+          openModal(el.createAiModal);
+        });
+      }
+      if (el.saveCustomAiBtn) {
+        el.saveCustomAiBtn.addEventListener('click', () => {
+          const name = (el.customAiName?.value || '').trim();
+          const prompt = (el.customAiPrompt?.value || '').trim();
+          if (!name || !prompt) { showToast('Enter an AI Name and Instructions.'); return; }
+          if (!Array.isArray(state.customAIs)) state.customAIs = [];
+          const newAi = {
+            id: 'ai_' + Date.now(),
+            icon: el.customAiIcon?.value || '🤖',
+            name,
+            role: (el.customAiRole?.value || '').trim() || 'Custom AI',
+            prompt,
+            voice: el.customAiVoice?.value || 'crystal'
+          };
+          state.customAIs.unshift(newAi);
+          state.activeCustomAiId = newAi.id;
+          state.persona.name = newAi.name;
+          state.persona.presetLabel = newAi.role;
+          state.persona.systemPrompt = newAi.prompt;
+          state.miraiVoice = newAi.voice;
+          if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = newAi.voice;
+          if (el.customAiName) el.customAiName.value = '';
+          if (el.customAiRole) el.customAiRole.value = '';
+          if (el.customAiPrompt) el.customAiPrompt.value = '';
+          saveState();
+          renderCustomAIs();
+          updateHeaderAndMeta();
+          renderMessages();
+          closeModal(el.createAiModal);
+          playMiraiChime(540, 900);
+          showToast(`Created & launched ${newAi.icon} ${newAi.name}!`);
+        });
+      }
+
       // Boot sequence
       populateLanguages();
       renderPresets();
@@ -3383,6 +3675,8 @@
         applyTheme();
         applyLanguage();
         updateHeaderAndMeta();
+        renderCustomAIs();
+        if (el.miraiVoiceSelect) el.miraiVoiceSelect.value = state.miraiVoice || 'crystal';
         renderThreadList();
         renderMessages();
         openAuthModal();
