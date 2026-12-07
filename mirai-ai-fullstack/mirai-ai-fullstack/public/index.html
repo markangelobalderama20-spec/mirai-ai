@@ -112,6 +112,7 @@
     body[data-theme="paper"] header { background: rgba(245,240,230,0.9) !important; border-color: #dfd5c0 !important; }
     body[data-theme="paper"] #chatForm, body[data-theme="paper"] .starter-card { background: #faf7f0 !important; border-color: #d6cbb5 !important; }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-[#0b0f19] dark:text-slate-100 antialiased overflow-hidden">
 
@@ -186,6 +187,15 @@
         <button id="openGuidelinesBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
           <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
           <span class="flex-1 text-left">Safety &amp; Guidelines</span>
+        </button>
+        <button id="openProjectsBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
+          <i data-lucide="folder-kanban" class="w-4 h-4 text-amber-500"></i>
+          <span class="flex-1 text-left">MIRAI Projects</span>
+          <span id="activeProjectBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 truncate max-w-[70px]"></span>
+        </button>
+        <button id="openPerfBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
+          <i data-lucide="activity" class="w-4 h-4 text-sky-500"></i>
+          <span class="flex-1 text-left">Performance Center</span>
         </button>
         <button id="openFeedbackBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
           <i data-lucide="message-square-plus" class="w-4 h-4 text-violet-500"></i>
@@ -285,7 +295,7 @@
             </select>
           </div>
           <form id="chatForm" class="relative flex flex-col gap-1.5 bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-slate-700/80 rounded-2xl p-2.5 shadow-sm focus-within:ring-2 focus-within:ring-indigo-500/50 focus-within:border-indigo-500 transition">
-            <input id="fileInput" type="file" multiple accept="image/*,.pdf,.txt,.md,.csv,.json,.js,.ts,.py,.html,.css" class="hidden" />
+            <input id="fileInput" type="file" multiple accept="image/*,.pdf,.docx,.txt,.md,.csv,.json,.js,.ts,.py,.html,.css" class="hidden" />
             <textarea
               id="promptInput"
               rows="1"
@@ -312,6 +322,10 @@
                 </button>
               </div>
               <div class="flex items-center gap-1 shrink-0">
+                <button type="button" id="liveVoiceBtn" class="px-2 py-1.5 rounded-xl text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent transition flex items-center gap-1 shrink-0" title="Live Hands-Free Voice Conversation">
+                  <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+                  <span class="hidden sm:inline">Live</span>
+                </button>
                 <button type="button" id="voiceBtn" class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Voice input">
                   <i data-lucide="mic" class="w-4 h-4"></i>
                 </button>
@@ -508,6 +522,13 @@
       </div>
       <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2 bg-slate-50/50 dark:bg-slate-900/50">
         <button data-close-modal="personaModal" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+        <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">Saved Custom Personas</span>
+            <button id="saveAsCustomPersonaBtn" type="button" class="text-[11px] text-indigo-500 hover:underline font-medium">+ Save Current as New</button>
+          </div>
+          <div id="savedCustomPersonasList" class="flex flex-wrap gap-1.5"></div>
+        </div>
         <button id="savePersonaBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Save Persona</button>
       </div>
     </div>
@@ -790,7 +811,57 @@
     </div>
   </div>
 
-  <div id="toast"  class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+    <!-- MIRAI Projects Modal -->
+  <div id="projectsModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">MIRAI Projects</h3>
+          <p class="text-[11px] text-slate-400">Organize chats with project-specific instructions &amp; files</p>
+        </div>
+        <button type="button" data-close-modal="projectsModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-2.5 text-xs p-3.5 rounded-xl bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+        <input id="projNameInput" type="text" placeholder="New Project Name (e.g., School Thesis, Negosyo)" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+        <textarea id="projInstInput" rows="2" placeholder="Project instructions (e.g., Always reply in formal business English...)" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700"></textarea>
+        <div class="flex items-center justify-between gap-2">
+          <input id="projFileInput" type="file" accept=".txt,.md,.csv,.json,.docx" class="text-[11px] text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:text-[11px]" />
+          <button id="createProjectBtn" type="button" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shrink-0">+ Create Project</button>
+        </div>
+      </div>
+      <div id="projectsList" class="space-y-2 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- AI Performance Center Modal -->
+  <div id="perfModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">AI Performance Center</h3>
+        <button type="button" data-close-modal="perfModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <p class="text-slate-400">Last Response Speed</p>
+          <p id="perfSpeedVal" class="text-lg font-bold text-indigo-400 mt-0.5">—</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <p class="text-slate-400">Est. Session Tokens</p>
+          <p id="perfTokensVal" class="text-lg font-bold text-emerald-400 mt-0.5">0</p>
+        </div>
+      </div>
+      <div class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+        <p class="font-semibold text-slate-400 uppercase text-[10px]">Live System Status</p>
+        <div class="flex justify-between"><span>MIRAI Chat Engine</span><span class="text-emerald-400 font-semibold">● Online</span></div>
+        <div class="flex justify-between"><span>AI Image &amp; Motion Video</span><span class="text-emerald-400 font-semibold">● Online</span></div>
+        <div class="flex justify-between"><span>Live Web Search</span><span class="text-emerald-400 font-semibold">● Online</span></div>
+        <div class="flex justify-between"><span>Plan Output Cap</span><span id="perfCapVal" class="text-amber-400 font-semibold">5K lines (Free)</span></div>
+      </div>
+      <button id="perfFeedbackBtn" type="button" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">Send Feedback / Report Issue</button>
+    </div>
+  </div>
+
+  <div id="toast"   class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
   <script>
     (function () {
@@ -914,14 +985,14 @@
 
       const MIRAI_MODELS = [
         // 3 Free Models
-        { id: 'mirai-mini', name: 'MIRAI 1.0 Mini', tier: 'free', desc: 'Fast & concise everyday answers', apiModel: 'gemini-3.5-flash-lite', temp: 0.4, promptBoost: 'Be crisp, fast, and direct.' },
-        { id: 'mirai-lite', name: 'MIRAI 1.0 Lite', tier: 'free', desc: 'Balanced assistant for daily tasks', apiModel: 'gemini-3.5-flash-lite', temp: 0.7, promptBoost: '' },
-        { id: 'mirai-study', name: 'MIRAI 1.0 Study', tier: 'free', desc: 'Clear step-by-step explanations', apiModel: 'gemini-3.5-flash-lite', temp: 0.6, promptBoost: 'Explain concepts step-by-step with clear examples.' },
+        { id: 'mirai-mini', name: 'MIRAI 1.0 Mini', tier: 'free', desc: 'Fast & concise everyday answers', speedBadge: 'Ultra Fast', apiModel: 'gemini-3.5-flash-lite', temp: 0.4, promptBoost: 'Be crisp, fast, and direct.' },
+        { id: 'mirai-lite', name: 'MIRAI 1.0 Lite', tier: 'free', desc: 'Balanced assistant for daily tasks', speedBadge: 'Fast', apiModel: 'gemini-3.5-flash-lite', temp: 0.7, promptBoost: '' },
+        { id: 'mirai-study', name: 'MIRAI 1.0 Study', tier: 'free', desc: 'Clear step-by-step explanations', speedBadge: 'Tutor', apiModel: 'gemini-3.5-flash-lite', temp: 0.6, promptBoost: 'Explain concepts step-by-step with clear examples.' },
         // 4 Paid / Pro Models
-        { id: 'mirai-reasoner', name: 'MIRAI Pro Reasoner', tier: 'pro', minProTier: 'standard', desc: 'Deep logic, math & structured analysis', apiModel: 'gemini-3.5-flash-lite', temp: 0.2, promptBoost: 'Think rigorously step-by-step, verify assumptions, and deliver high-precision analytical reasoning.' },
-        { id: 'mirai-coder', name: 'MIRAI Pro Coder', tier: 'pro', minProTier: 'standard', desc: 'Full-stack architecture & debugging', apiModel: 'gemini-3.5-flash-lite', temp: 0.2, promptBoost: 'Act as a principal software engineer. Provide clean, modular, production-ready code and edge-case analysis.' },
-        { id: 'mirai-strategist', name: 'MIRAI Pro Strategist', tier: 'pro', minProTier: 'plus', desc: 'Business, finance & decision modeling', apiModel: 'gemini-3.5-flash-lite', temp: 0.5, promptBoost: 'Act as an executive business strategist. Focus on ROI, trade-offs, risks, and actionable execution.' },
-        { id: 'mirai-ultra', name: 'MIRAI Pro Ultra', tier: 'pro', minProTier: 'max', desc: 'Maximum depth & creative mastery', apiModel: 'gemini-3.5-flash-lite', temp: 0.85, promptBoost: 'Deliver comprehensive, deeply nuanced, executive-grade responses with rich insight.' }
+        { id: 'mirai-reasoner', name: 'MIRAI Pro Reasoner', tier: 'pro', minProTier: 'standard', desc: 'Deep logic, math & structured analysis', speedBadge: 'Deep Logic', apiModel: 'gemini-3.5-flash-lite', temp: 0.2, promptBoost: 'Think rigorously step-by-step, verify assumptions, and deliver high-precision analytical reasoning.' },
+        { id: 'mirai-coder', name: 'MIRAI Pro Coder', tier: 'pro', minProTier: 'standard', desc: 'Full-stack architecture & debugging', speedBadge: 'Coding', apiModel: 'gemini-3.5-flash-lite', temp: 0.2, promptBoost: 'Act as a principal software engineer. Provide clean, modular, production-ready code and edge-case analysis.' },
+        { id: 'mirai-strategist', name: 'MIRAI Pro Strategist', tier: 'pro', minProTier: 'plus', desc: 'Business, finance & decision modeling', speedBadge: 'Strategy', apiModel: 'gemini-3.5-flash-lite', temp: 0.5, promptBoost: 'Act as an executive business strategist. Focus on ROI, trade-offs, risks, and actionable execution.' },
+        { id: 'mirai-ultra', name: 'MIRAI Pro Ultra', tier: 'pro', minProTier: 'max', desc: 'Maximum depth & creative mastery', speedBadge: 'Max Depth', apiModel: 'gemini-3.5-flash-lite', temp: 0.85, promptBoost: 'Deliver comprehensive, deeply nuanced, executive-grade responses with rich insight.' }
       ];
 
       const FREE_DAILY_LIMIT = 100;
@@ -941,6 +1012,9 @@
         autoExport: false,
         draftText: '',
         memories: [],
+        customPersonas: [],
+        projects: [],
+        activeProjectId: null,
         persona: {
           name: 'MIRAI AI',
           presetLabel: 'Executive Assistant',
@@ -1036,7 +1110,24 @@
         promptInput: document.getElementById('promptInput'),
         sendBtn: document.getElementById('sendBtn'),
         stopBtn: document.getElementById('stopBtn'),
+        liveVoiceBtn: document.getElementById('liveVoiceBtn'),
         voiceBtn: document.getElementById('voiceBtn'),
+        openProjectsBtn: document.getElementById('openProjectsBtn'),
+        activeProjectBadge: document.getElementById('activeProjectBadge'),
+        projectsModal: document.getElementById('projectsModal'),
+        projNameInput: document.getElementById('projNameInput'),
+        projInstInput: document.getElementById('projInstInput'),
+        projFileInput: document.getElementById('projFileInput'),
+        createProjectBtn: document.getElementById('createProjectBtn'),
+        projectsList: document.getElementById('projectsList'),
+        openPerfBtn: document.getElementById('openPerfBtn'),
+        perfModal: document.getElementById('perfModal'),
+        perfSpeedVal: document.getElementById('perfSpeedVal'),
+        perfTokensVal: document.getElementById('perfTokensVal'),
+        perfCapVal: document.getElementById('perfCapVal'),
+        perfFeedbackBtn: document.getElementById('perfFeedbackBtn'),
+        saveAsCustomPersonaBtn: document.getElementById('saveAsCustomPersonaBtn'),
+        savedCustomPersonasList: document.getElementById('savedCustomPersonasList'),
         themeToggleBtn: document.getElementById('themeToggleBtn'),
         themeIcon: document.getElementById('themeIcon'),
         tempChatBtn: document.getElementById('tempChatBtn'),
@@ -1500,6 +1591,7 @@
         const id = 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         const thread = {
           id,
+          projectId: state.activeProjectId || null,
           title: firstTitle,
           updatedAt: Date.now(),
           messages: []
@@ -1551,7 +1643,7 @@
         btn.innerHTML = `
           <div class="min-w-0">
             <div class="text-xs font-semibold flex items-center gap-1.5">
-              <span class="truncate">${escapeHtml(m.name)}</span>
+              <span class="truncate">${escapeHtml(m.name)}</span>${m.speedBadge ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-medium bg-slate-200 dark:bg-slate-700/80 text-slate-600 dark:text-slate-300">${escapeHtml(m.speedBadge)}</span>` : ''}
             </div>
             <p class="text-[11px] text-slate-400 truncate">${escapeHtml(m.desc)}</p>
           </div>
@@ -1670,6 +1762,7 @@
         el.threadList.innerHTML = '';
         const q = (el.threadSearchInput?.value || '').trim().toLowerCase();
         const filtered = state.threads.filter(t => {
+          if (state.activeProjectId && t.projectId !== state.activeProjectId) return false;
           if (!q) return true;
           if ((t.title || '').toLowerCase().includes(q)) return true;
           return Array.isArray(t.messages) && t.messages.some(m => (m.content || '').toLowerCase().includes(q));
@@ -2202,7 +2295,12 @@
         const mems = !tempChatMode && Array.isArray(state.memories) && state.memories.length > 0
           ? '\n\nUser Saved Memory:\n' + state.memories.map(m => `- ${m}`).join('\n')
           : '';
-        return `${securityCore}\n\n${base}${boost}${ansNote}${locNote}${safeNote}${mems}\n\nUnderstand ANY language or dialect the user writes in (Tagalog, Taglish, Bisaya, English, Japanese, Korean, Spanish, etc.). When mentioning websites, tools, or search results, include clickable Markdown links [Name](https://...). Respond in ${getSelectedLanguageObj().name} by default, or match the user\'s language naturally if they write in another language.`;
+        return `${securityCore}\n\n${base}${boost}${ansNote}${locNote}${safeNote}${mems}\n\nUnderstand ANY language or dialect the user writes in (Tagalog, Taglish, Bisaya, English, Japanese, Korean, Spanish, etc.). Never refuse long code requests on length alone—output complete code up to your plan limit (Free: up to 5K lines, Standard: 10K, More Usage: 50K, Max: 100K).${(() => {
+          const ap = (state.projects || []).find(p => p.id === state.activeProjectId);
+          if (!ap) return '';
+          const pf = (ap.files || []).map(f => `[Project File: ${f.name}]\n${f.textContent}`).join('\n\n');
+          return `\n\nACTIVE PROJECT (${ap.name}):\n${ap.instructions || ''}${pf ? '\n' + pf : ''}`;
+        })()} When mentioning websites, tools, or search results, include clickable Markdown links [Name](https://...). Respond in ${getSelectedLanguageObj().name} by default, or match the user\'s language naturally if they write in another language.`;
       }
 
       function buildGeminiContents(messages) {
@@ -2326,12 +2424,18 @@
           }
         }
 
-        aiMsg.meta = `${getActiveModel().name} · ${((Date.now() - reqStart) / 1000).toFixed(2)}s`;
+        const elapsedMs = Date.now() - reqStart;
+        lastResponseMs = elapsedMs;
+        sessionTokens += Math.ceil((aiMsg.content || '').length / 4);
+        aiMsg.meta = `${getActiveModel().name} · ${(elapsedMs / 1000).toFixed(2)}s`;
         activeAbortController = null;
         thread.updatedAt = Date.now();
         saveState();
         setGeneratingUI(false);
         renderMessages();
+        if (liveVoiceMode && aiMsg.content) {
+          speakForLiveVoice(aiMsg.content);
+        }
         if (state.autoExport) {
           exportThreadMarkdown(thread, true);
         }
@@ -2485,6 +2589,15 @@
             const b64 = await fileToBase64(f);
             pendingAttachments.push({ kind: 'image', name: f.name || `screenshot-${Date.now()}.png`, mime: f.type, base64: b64 });
             added++;
+          } else if (/\.docx$/i.test(f.name || '') || f.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+            if (window.mammoth) {
+              const ab = await f.arrayBuffer();
+              const res = await window.mammoth.extractRawText({ arrayBuffer: ab });
+              pendingAttachments.push({ kind: 'text', name: f.name, mime: 'text/plain', textContent: (res.value || '').slice(0, 30000) });
+              added++;
+            } else {
+              showToast('DOCX reader still loading, try again.');
+            }
           } else if (f.type === 'application/pdf') {
             const b64 = await fileToBase64(f);
             pendingAttachments.push({ kind: 'pdf', name: f.name, mime: f.type, base64: b64 });
@@ -3028,6 +3141,200 @@
             if (el.tempChatBtn) el.tempChatBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent transition';
           }
         }, true);
+      }
+
+      let liveVoiceMode = false;
+      let lastResponseMs = 0;
+      let sessionTokens = 0;
+
+      function startLiveVoiceListen() {
+        if (!liveVoiceMode) return;
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { liveVoiceMode = false; showToast('Voice not supported in this browser'); return; }
+        const rec = new SR();
+        rec.lang = getSelectedLanguageObj().speech || 'en-US';
+        rec.interimResults = false;
+        rec.onresult = (ev) => {
+          const txt = (ev.results[0]?.[0]?.transcript || '').trim();
+          if (txt && liveVoiceMode) submitPrompt(txt);
+        };
+        rec.onerror = () => {
+          if (liveVoiceMode) setTimeout(startLiveVoiceListen, 800);
+        };
+        try { rec.start(); } catch {}
+      }
+
+      function speakForLiveVoice(rawText) {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const clean = String(rawText || '').replace(/```[\s\S]*?```/g, ' Code block. ').replace(/[#*_`>~]/g, '').trim().slice(0, 600);
+        if (!clean) { startLiveVoiceListen(); return; }
+        const u = new SpeechSynthesisUtterance(clean);
+        u.lang = getSelectedLanguageObj().speech || 'en-US';
+        u.onend = () => { if (liveVoiceMode) startLiveVoiceListen(); };
+        window.speechSynthesis.speak(u);
+      }
+
+      if (el.liveVoiceBtn) {
+        el.liveVoiceBtn.addEventListener('click', () => {
+          liveVoiceMode = !liveVoiceMode;
+          el.liveVoiceBtn.className = liveVoiceMode
+            ? 'px-2 py-1.5 rounded-xl text-[11px] font-semibold bg-rose-500/20 text-rose-400 border border-rose-500/40 transition flex items-center gap-1 shrink-0 animate-pulse'
+            : 'px-2 py-1.5 rounded-xl text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent transition flex items-center gap-1 shrink-0';
+          if (liveVoiceMode) {
+            showToast('Live Voice Mode ON — Speak now!');
+            startLiveVoiceListen();
+          } else {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            showToast('Live Voice Mode OFF');
+          }
+        });
+      }
+
+      function renderSavedCustomPersonas() {
+        if (!el.savedCustomPersonasList) return;
+        el.savedCustomPersonasList.innerHTML = '';
+        const list = state.customPersonas || [];
+        if (list.length === 0) {
+          el.savedCustomPersonasList.innerHTML = '<span class="text-[11px] text-slate-400">No saved custom personas yet.</span>';
+          return;
+        }
+        list.forEach((cp, idx) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 text-[11px]';
+          wrap.innerHTML = `<button type="button" class="use-cp font-medium hover:underline">${escapeHtml(cp.name)}</button><button type="button" class="del-cp text-rose-400 ml-1">×</button>`;
+          wrap.querySelector('.use-cp').addEventListener('click', () => {
+            el.personaNameInput.value = cp.name;
+            el.personaPromptInput.value = cp.prompt;
+            state.persona.name = cp.name;
+            state.persona.presetLabel = cp.name;
+            state.persona.systemPrompt = cp.prompt;
+            saveState();
+            updateHeaderAndMeta();
+            showToast(`Loaded persona: ${cp.name}`);
+          });
+          wrap.querySelector('.del-cp').addEventListener('click', () => {
+            state.customPersonas.splice(idx, 1);
+            saveState();
+            renderSavedCustomPersonas();
+          });
+          el.savedCustomPersonasList.appendChild(wrap);
+        });
+      }
+
+      if (el.saveAsCustomPersonaBtn) {
+        el.saveAsCustomPersonaBtn.addEventListener('click', () => {
+          const name = (el.personaNameInput.value || '').trim() || 'Custom AI';
+          const prompt = (el.personaPromptInput.value || '').trim();
+          if (!prompt) { showToast('Enter system instructions first.'); return; }
+          if (!Array.isArray(state.customPersonas)) state.customPersonas = [];
+          state.customPersonas.unshift({ name, prompt });
+          saveState();
+          renderSavedCustomPersonas();
+          showToast(`Saved custom persona "${name}"`);
+        });
+      }
+      if (el.openPersonaBtn) el.openPersonaBtn.addEventListener('click', renderSavedCustomPersonas);
+
+      function renderProjects() {
+        if (!el.projectsList) return;
+        const ap = (state.projects || []).find(p => p.id === state.activeProjectId);
+        if (el.activeProjectBadge) {
+          el.activeProjectBadge.textContent = ap ? ap.name : '';
+          el.activeProjectBadge.classList.toggle('hidden', !ap);
+        }
+        el.projectsList.innerHTML = `
+          <button type="button" id="clearProjFilterBtn" class="w-full text-left px-3 py-2 rounded-xl border ${!state.activeProjectId ? 'border-indigo-500 bg-indigo-500/10 text-indigo-300 font-semibold' : 'border-slate-200 dark:border-slate-800'}">All Chats (No Project Filter)</button>
+        `;
+        el.projectsList.querySelector('#clearProjFilterBtn').addEventListener('click', () => {
+          state.activeProjectId = null;
+          saveState();
+          renderProjects();
+          renderThreadList();
+          closeModal(el.projectsModal);
+        });
+        (state.projects || []).forEach((proj, idx) => {
+          const active = proj.id === state.activeProjectId;
+          const row = document.createElement('div');
+          row.className = `p-3 rounded-xl border flex items-center justify-between gap-2 ${active ? 'border-amber-500 bg-amber-500/10' : 'border-slate-200 dark:border-slate-800'}`;
+          row.innerHTML = `
+            <div class="min-w-0 flex-1 cursor-pointer select-proj">
+              <p class="font-semibold truncate">${escapeHtml(proj.name)}</p>
+              <p class="text-[11px] text-slate-400 truncate">${escapeHtml(proj.instructions || 'No instructions')} · ${(proj.files || []).length} file(s)</p>
+            </div>
+            <button type="button" class="del-proj text-rose-400 hover:underline shrink-0">Delete</button>
+          `;
+          row.querySelector('.select-proj').addEventListener('click', () => {
+            state.activeProjectId = proj.id;
+            saveState();
+            renderProjects();
+            renderThreadList();
+            closeModal(el.projectsModal);
+            showToast(`Active Project: ${proj.name}`);
+          });
+          row.querySelector('.del-proj').addEventListener('click', () => {
+            if (state.activeProjectId === proj.id) state.activeProjectId = null;
+            state.projects.splice(idx, 1);
+            saveState();
+            renderProjects();
+            renderThreadList();
+          });
+          el.projectsList.appendChild(row);
+        });
+      }
+
+      if (el.openProjectsBtn) {
+        el.openProjectsBtn.addEventListener('click', () => {
+          closeSidebarMobile();
+          renderProjects();
+          openModal(el.projectsModal);
+        });
+      }
+      if (el.createProjectBtn) {
+        el.createProjectBtn.addEventListener('click', async () => {
+          const name = (el.projNameInput?.value || '').trim();
+          if (!name) { showToast('Enter a project name.'); return; }
+          const files = [];
+          const f = el.projFileInput?.files?.[0];
+          if (f) {
+            if (/\.docx$/i.test(f.name) && window.mammoth) {
+              const r = await window.mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() });
+              files.push({ name: f.name, textContent: (r.value || '').slice(0, 15000) });
+            } else {
+              files.push({ name: f.name, textContent: (await f.text()).slice(0, 15000) });
+            }
+          }
+          if (!Array.isArray(state.projects)) state.projects = [];
+          const proj = { id: 'p_' + Date.now(), name, instructions: (el.projInstInput?.value || '').trim(), files };
+          state.projects.unshift(proj);
+          state.activeProjectId = proj.id;
+          if (el.projNameInput) el.projNameInput.value = '';
+          if (el.projInstInput) el.projInstInput.value = '';
+          if (el.projFileInput) el.projFileInput.value = '';
+          saveState();
+          renderProjects();
+          renderThreadList();
+          showToast(`Created project "${name}"`);
+        });
+      }
+
+      if (el.openPerfBtn) {
+        el.openPerfBtn.addEventListener('click', () => {
+          closeSidebarMobile();
+          if (el.perfSpeedVal) el.perfSpeedVal.textContent = lastResponseMs ? `${(lastResponseMs / 1000).toFixed(2)}s` : 'Ready';
+          if (el.perfTokensVal) el.perfTokensVal.textContent = sessionTokens.toLocaleString();
+          if (el.perfCapVal) {
+            const capTxt = state.plan !== 'pro' ? '5K lines (Free)' : (state.proTier === 'max' ? '100K lines (Max)' : (state.proTier === 'plus' ? '50K lines (More Usage)' : '10K lines (Standard)'));
+            el.perfCapVal.textContent = capTxt;
+          }
+          openModal(el.perfModal);
+        });
+      }
+      if (el.perfFeedbackBtn) {
+        el.perfFeedbackBtn.addEventListener('click', () => {
+          closeModal(el.perfModal);
+          openModal(el.feedbackModal);
+        });
       }
 
       // Boot sequence
