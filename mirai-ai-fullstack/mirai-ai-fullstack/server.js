@@ -270,13 +270,12 @@ function checkRateLimit(req, limit = 30, windowMs = 60000) {
 
 function enforceSafetyFloor(clientSafety, strictChildSafe) {
   const floor = strictChildSafe ? 'BLOCK_LOW_AND_ABOVE' : 'BLOCK_MEDIUM_AND_ABOVE';
-  const cats = [
-    'HARM_CATEGORY_HARASSMENT',
-    'HARM_CATEGORY_HATE_SPEECH',
-    'HARM_CATEGORY_SEXUALLY_EXPLICIT',
-    'HARM_CATEGORY_DANGEROUS_CONTENT'
+  return [
+    { category: 'HARM_CATEGORY_HARASSMENT', threshold: floor },
+    { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: floor },
+    { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: floor },
+    { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' }
   ];
-  return cats.map(category => ({ category, threshold: floor }));
 }
 
 // Lightweight live web search fallback (used if Gemini Search hits 429/503 and falls back to Pollinations)
