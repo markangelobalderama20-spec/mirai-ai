@@ -1129,11 +1129,13 @@
         { id: 'mirai-mini', name: 'MIRAI 1.0 Mini', tier: 'free', desc: 'Fast & concise everyday answers', speedBadge: 'Ultra Fast', apiModel: 'gemini-3.5-flash-lite', temp: 0.4, promptBoost: 'Be crisp, fast, and direct.' },
         { id: 'mirai-lite', name: 'MIRAI 1.0 Lite', tier: 'free', desc: 'Balanced assistant for daily tasks', speedBadge: 'Fast', apiModel: 'gemini-3.5-flash-lite', temp: 0.7, promptBoost: '' },
         { id: 'mirai-study', name: 'MIRAI 1.0 Study', tier: 'free', desc: 'Clear step-by-step explanations', speedBadge: 'Tutor', apiModel: 'gemini-3.5-flash-lite', temp: 0.6, promptBoost: 'Explain concepts step-by-step with clear examples.' },
-        // 4 Paid / Pro Models
+        { id: 'mirai-2-lite', name: 'MIRAI 2.0 Lite', tier: 'free', desc: 'Next-gen fast reasoning & crisp answers', speedBadge: '2.0 Gen', apiModel: 'gemini-3.5-flash-lite', temp: 0.65, promptBoost: 'Provide next-generation clarity, fast structured thinking, and clean, directly usable answers.' },
+        // 5 Paid / Pro Models
         { id: 'mirai-reasoner', name: 'MIRAI Pro Reasoner', tier: 'pro', minProTier: 'standard', desc: 'Deep logic, math & structured analysis', speedBadge: 'Deep Logic', apiModel: 'gemini-3.5-flash-lite', temp: 0.2, promptBoost: 'Think rigorously step-by-step, verify assumptions, and deliver high-precision analytical reasoning.' },
         { id: 'mirai-coder', name: 'MIRAI Pro Coder', tier: 'pro', minProTier: 'standard', desc: 'Full-stack architecture & debugging', speedBadge: 'Coding', apiModel: 'gemini-3.5-flash-lite', temp: 0.2, promptBoost: 'Act as a principal software engineer. Provide clean, modular, production-ready code and edge-case analysis.' },
         { id: 'mirai-strategist', name: 'MIRAI Pro Strategist', tier: 'pro', minProTier: 'plus', desc: 'Business, finance & decision modeling', speedBadge: 'Strategy', apiModel: 'gemini-3.5-flash-lite', temp: 0.5, promptBoost: 'Act as an executive business strategist. Focus on ROI, trade-offs, risks, and actionable execution.' },
-        { id: 'mirai-ultra', name: 'MIRAI Pro Ultra', tier: 'pro', minProTier: 'max', desc: 'Maximum depth & creative mastery', speedBadge: 'Max Depth', apiModel: 'gemini-3.5-flash-lite', temp: 0.85, promptBoost: 'Deliver comprehensive, deeply nuanced, executive-grade responses with rich insight.' }
+        { id: 'mirai-ultra', name: 'MIRAI Pro Ultra', tier: 'pro', minProTier: 'max', desc: 'Maximum depth & creative mastery', speedBadge: 'Max Depth', apiModel: 'gemini-3.5-flash-lite', temp: 0.85, promptBoost: 'Deliver comprehensive, deeply nuanced, executive-grade responses with rich insight.' },
+        { id: 'mirai-optus', name: 'MIRAI Optus 1.0', tier: 'pro', minProTier: 'max', desc: 'Opus-class architecture, writing & elite code', speedBadge: 'Optus Flagship', apiModel: 'gemini-3.5-flash-lite', temp: 0.75, promptBoost: 'Act as MIRAI Optus 1.0, an Opus-class flagship intelligence. Deliver deeply thoughtful, architecturally sound, nuanced, and exhaustive responses with zero shortcuts.' }
       ];
 
       const FREE_DAILY_LIMIT = 100;
@@ -1769,14 +1771,16 @@
         el.modelDropdownMenu.innerHTML = '';
         const freeHeader = document.createElement('div');
         freeHeader.className = 'px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400';
-        freeHeader.textContent = 'Free Models (3)';
+        const freeList = MIRAI_MODELS.filter(m => m.tier === 'free');
+        freeHeader.textContent = `Free Models (${freeList.length})`;
         el.modelDropdownMenu.appendChild(freeHeader);
 
         MIRAI_MODELS.filter(m => m.tier === 'free').forEach(m => el.modelDropdownMenu.appendChild(createModelItem(m)));
 
         const proHeader = document.createElement('div');
         proHeader.className = 'px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-amber-500 flex items-center justify-between';
-        proHeader.innerHTML = `<span>Pro Models (4)</span><span>${state.plan === 'pro' ? 'Unlocked' : 'Paid'}</span>`;
+        const proList = MIRAI_MODELS.filter(m => m.tier === 'pro');
+        proHeader.innerHTML = `<span>Pro Models (${proList.length})</span><span>${state.plan === 'pro' ? 'Unlocked' : 'Paid'}</span>`;
         el.modelDropdownMenu.appendChild(proHeader);
 
         MIRAI_MODELS.filter(m => m.tier === 'pro').forEach(m => el.modelDropdownMenu.appendChild(createModelItem(m)));
