@@ -795,19 +795,19 @@
       <div class="p-5 space-y-4 text-xs">
         <!-- Billing Cycle Switcher -->
         <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <button id="planMonthlyBtn" type="button" class="py-2 rounded-lg font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition">Monthly · ₱299</button>
-          <button id="planAnnualBtn" type="button" class="py-2 rounded-lg font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition">Annual · ₱2,499</button>
+          <button id="planMonthlyBtn" type="button" class="py-2 rounded-lg font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition">Monthly · ₱499</button>
+          <button id="planAnnualBtn" type="button" class="py-2 rounded-lg font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition">Annual · ₱4,199</button>
         </div>
 
         <div class="p-4 rounded-xl bg-gradient-to-br from-amber-500/10 to-orange-500/10 border border-amber-500/25 space-y-2">
           <div class="flex items-baseline justify-between">
-            <span class="text-sm font-bold text-slate-900 dark:text-white">MIRAI Pro</span>
-            <span id="proPriceDisplay" class="text-lg font-bold text-amber-500">₱299 <span class="text-[11px] font-normal text-slate-400">/ month</span></span>
+            <span class="text-sm font-bold text-slate-900 dark:text-white">MIRAI Pro · More Usage</span>
+            <span id="proPriceDisplay" class="text-lg font-bold text-amber-500">₱499 <span class="text-[11px] font-normal text-slate-400">/ month</span></span>
           </div>
           <ul class="space-y-1.5 text-slate-600 dark:text-slate-300 pt-1">
-            <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i><span>Unlimited daily messages (vs 100/day Free)</span></li>
-            <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i><span>All 4 Pro Models: Reasoner, Coder, Strategist, Ultra</span></li>
-            <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i><span>Priority streaming & multimodal file analysis</span></li>
+            <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i><span>AI Video + Voiceover Studio (₱499+ Only, excluded in ₱299)</span></li>
+            <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i><span>3 Pro Models (Reasoner, Coder, Strategist) & 100 AI Images/day</span></li>
+            <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i><span>500 GB storage & up to 50K lines code output</span></li>
           </ul>
         </div>
 
@@ -1878,14 +1878,14 @@
         selectedBillingCycle = 'monthly';
         el.planMonthlyBtn.className = 'py-2 rounded-lg font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition';
         el.planAnnualBtn.className = 'py-2 rounded-lg font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition';
-        el.proPriceDisplay.innerHTML = '₱299 <span class="text-[11px] font-normal text-slate-400">/ month</span>';
+        el.proPriceDisplay.innerHTML = '₱499 <span class="text-[11px] font-normal text-slate-400">/ month</span>';
       });
 
       el.planAnnualBtn.addEventListener('click', () => {
         selectedBillingCycle = 'annual';
         el.planAnnualBtn.className = 'py-2 rounded-lg font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition';
         el.planMonthlyBtn.className = 'py-2 rounded-lg font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition';
-        el.proPriceDisplay.innerHTML = '₱2,499 <span class="text-[11px] font-normal text-slate-400">/ year</span>';
+        el.proPriceDisplay.innerHTML = '₱4,199 <span class="text-[11px] font-normal text-slate-400">/ year</span>';
       });
 
       document.querySelectorAll('.pay-method-btn').forEach(btn => {
@@ -1901,7 +1901,7 @@
       });
 
       el.proceedCheckoutBtn.addEventListener('click', () => {
-        window.location.href = '/upgrade';
+        window.location.href = '/upgrade?tier=plus';
       });
 
       function updateHeaderAndMeta() {
